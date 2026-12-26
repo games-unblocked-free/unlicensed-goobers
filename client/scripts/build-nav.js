@@ -2,20 +2,23 @@
 import R from '@dimforge/rapier3d-compat'
 import fs from 'fs'
 import { World } from '../src/sim/world.js'
-import { MOVE } from '../src/sim/defs.js'
+import { MOVE, MAPS } from '../src/sim/defs.js'
 await R.init()
 const C = .6, dir = new URL('../public/models/', import.meta.url).pathname
-for (const id of ['baths', 'garden', 'diner']) {
+for (const id of Object.keys(MAPS)) {
+  if (process.argv[2] && !process.argv[2].split(',').includes(id)) continue
   const map = JSON.parse(fs.readFileSync(dir + id + '.json')), w = new World({ R, map: { ...map, props: [] }, mapId: id }), [bx, bz] = w.inner
   const nx = Math.floor(bx * 2 / C) + 1, nz = Math.floor(bz * 2 / C) + 1, nodes = [], at = new Map(), cap = new R.Capsule(.36, .33), rot = { x: 0, y: 0, z: 0, w: 1 }
   const free = p => !w.phys.intersectionWithShape({ x: p.x, y: p.y + .36 + .33 + .2, z: p.z }, rot, cap)
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     const x = -bx + i * C, z = -bz + j * C; let y = 12, L = []
-    for (let k = 0; k < 8 && y > -3; k++) { const h = w.ray({ x, y, z }, { x: 0, y: -1, z: 0 }, y + 4, false); if (!h) break; const g = y - h.t; if (h.t > .01 && h.n.y > .62 && free({ x, y: g, z }) && g < 7.5 && !(g > 4.95 && id === 'garden') && !(id === 'baths' && g > 4.6)) { L.push(nodes.length); nodes.push([x, g, z]) } y = g - .06; let s = 0; while (s++ < 60 && w.ray({ x, y, z }, { x: 0, y: -1, z: 0 }, .02, false)?.t === 0) y -= .1 }
+    for (let k = 0; k < 8 && y > -3; k++) { const h = w.ray({ x, y, z }, { x: 0, y: -1, z: 0 }, y + 4, false); if (!h) break; const g = y - h.t; if (h.t > .01 && h.n.y > .62 && free({ x, y: g, z }) && g < 7.5 && !(g > 4.95 && id === 'garden') && !(id === 'baths' && g > 4.6) && !(id === 'office' && g > 4.4) && !(id === 'pier' && (g > 5 || (g > 4.05 && Math.hypot(x, z) > 5)))) { L.push(nodes.length); nodes.push([x, g, z]) } y = g - .06; let s = 0; while (s++ < 60 && w.ray({ x, y, z }, { x: 0, y: -1, z: 0 }, .02, false)?.t === 0) y -= .1 }
     at.set(i + ',' + j, L)
   }
   const links = nodes.map(() => []), J = MOVE.jump ** 2 / 2 / MOVE.gravity * .88
   const clear = (a, b, hop) => { const y = Math.max(a[1], b[1]) + (hop ? .55 : .5), o = { x: a[0], y, z: a[2] }, d = { x: b[0] - a[0], y: 0, z: b[2] - a[2] }, l = Math.hypot(d.x, d.z); for (const e of [0, .6]) for (const s of [-.25, 0, .25]) { const q = { x: o.x - d.z / l * s, y: o.y + e, z: o.z + d.x / l * s }; if (w.ray(q, { x: d.x / l, y: 0, z: d.z / l }, l, false)) return false } return true }
+  // drops need open air under the ledge and jumps need headroom, so nobody tries to path through a roof
+  const shaft = (a, b) => { const lo = a[1] < b[1] ? a : b, hi = lo === a ? b : a, y = hi[1] + .5; return !w.ray({ x: lo[0], y, z: lo[2] }, { x: 0, y: -1, z: 0 }, y - lo[1] - .15, false) }
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) for (const a of at.get(i + ',' + j)) for (let r = 1; r <= 3; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) {
     if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue
     for (const b of at.get((i + di) + ',' + (j + dj)) || []) {
@@ -24,6 +27,7 @@ for (const id of ['baths', 'garden', 'diner']) {
       else if (dy > .4 && dy < J && r <= 2) type = 1
       else if (dy < -.45 && dy > -6 && r <= 3) type = 2
       if (type < 0 || !clear(A, B, type === 1)) continue
+      if (type && !shaft(A, B)) continue
       if (type && links[a].some(l => l[0] === b)) continue
       links[a].push([b, type, Math.round((h + (type === 1 ? 1.6 : type === 2 ? .8 : 0) + (map.water && !map.water.decor && A[1] < map.water.y ? .8 : 0)) * 100) / 100])
     }

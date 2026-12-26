@@ -12,7 +12,9 @@ Every recording and particle texture here was published as CC0 (public domain). 
 ## Sound effects (OpenGameArt)
 
 - [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx)
+- [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx)
 - [18 random video game sound effects](https://opengameart.org/content/18-random-video-game-sound-effects)
+- [25 CC0 bang firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx)
 - [3 pop sounds](https://opengameart.org/content/3-pop-sounds)
 - [33 metal clang sounds cast iron pans](https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans)
 - [40 CC0 water splash slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx)

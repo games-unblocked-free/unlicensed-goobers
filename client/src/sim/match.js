@@ -16,7 +16,7 @@ export class Referee {
   team() { return this.w.rules.teams ? (this.big() === 0 ? 1 : 0) : 0 }
   addBot(o = {}) {
     const w = this.w, used = new Set([...w.players.values()].map(p => p.name)), name = pick(BOT_NAMES.filter(n => !used.has(n)), w.rnd) || 'Bot', id = this.botId++, r = w.rnd
-    const cos = { skin: pick(SKINS, r), hat: r() < .6 ? pick(HATS, r) : '', face: r() < .3 ? pick(FACES, r) : '', death: pick(['rag', 'balloon', 'confetti', 'toast'], r) }
+    const cos = { skin: pick(SKINS, r), hat: r() < .6 ? pick(HATS, r) : '', face: r() < .3 ? pick(FACES, r) : '', death: pick(['rag', 'balloon', 'confetti', 'toast', 'files', 'drain', 'rocket'], r) }
     const p = w.addPlayer({ id, name, bot: true, team: o.team ?? this.team(), sim: true, cos }); const b = new Bot(w, this.nav, p, o.skill ?? Math.min(.95, Math.max(.2, this.skill + (r() - .5) * .3))); this.bots.set(id, b)
     if (w.mode === 'ctf') { const mates = [...this.bots.values()].filter(q => q !== b && q.p.team === p.team); b.role = mates.some(q => q.role === 'attack') ? (mates.some(q => q.role === 'guard') ? 'roam' : 'guard') : 'attack' }
     w.send({ e: 'join', p: info(p) }); w.emit({ e: 'join', p: info(p) }); return p
@@ -36,7 +36,7 @@ export class Referee {
     return { mode: w.mode, score: w.score, win, P }
   }
 }
-export const SKINS = ['swamp', 'peach', 'blueberry', 'grape', 'mustard', 'bubblegum', 'tiger', 'cow']
-export const HATS = ['h_cone', 'h_beanie', 'h_top', 'h_sombrero', 'h_chef', 'h_party', 'h_duck', 'h_viking', 'h_tp']
-export const FACES = ['f_shades', 'f_stache', 'f_monocle', 'f_clown']
+export const SKINS = ['swamp', 'peach', 'blueberry', 'grape', 'mustard', 'bubblegum', 'tiger', 'cow', 'mint', 'bee', 'rind']
+export const HATS = ['h_cone', 'h_beanie', 'h_top', 'h_sombrero', 'h_chef', 'h_party', 'h_duck', 'h_viking', 'h_tp', 'h_form', 'h_lamp', 'h_cowboy', 'h_pine', 'h_pirate', 'h_wizard']
+export const FACES = ['f_shades', 'f_stache', 'f_monocle', 'f_clown', 'f_carrot', 'f_lips', 'f_3d', 'f_patch', 'f_mask']
 export const info = p => ({ id: p.id, name: p.name, bot: p.bot, team: p.team, cos: p.cos, k: p.k, d: p.d, cap: p.cap })

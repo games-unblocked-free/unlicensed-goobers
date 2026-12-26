@@ -30,6 +30,12 @@ X={
 'bolt':(S('-9','shotgun-reload-sound-effects/**/Rack.mp3'),'',.9),'shell':(S('-9','gun-reload-sound-effects/**/singlebullet1.wav'),'',.35),
 'dry':(S('-3','toy-double-barrel-shotgun-sounds/*left-trigger.wav'),'',.4),'lever':(S('-10','100-cc0-sfx/**/switch_02.ogg'),'',.5),'gulp':(S('-10','40-cc0-water-splash-slime-sfx/**/bubble_01.ogg'),'',.7),
 'beads':(S('-12','rpg-sound-pack/**/beads.wav'),'',.5),'pump_air':(S('-12','sound-effects-from-monster-rpg-2/**/Spray.ogg'),P(1.5),.6),
+# content pack 1
+'bees':(S('-12','sound-effects-from-monster-rpg-2/**/buzz.ogg'),P(1.35),.24),'bowl':(S('-9','cannon-fire/*.ogg'),P(1.7),.7),'bowl_hit':(S('-10','100-cc0-metal-and-wood-sfx/**/wood_slam_02.ogg'),P(1.1),.5),
+'strike':(S('-10','100-cc0-metal-and-wood-sfx/**/wood_falling_02.ogg'),P(1.25),1.3),'staple':(S('-10','100-cc0-metal-and-wood-sfx/**/tools_04.ogg'),P(1.2),.16),
+'popper':(S('-9','25-cc0-bang-firework-sfx/**/bang_01.ogg'),P(1.35),.6),'firework':(S('-9','25-cc0-bang-firework-sfx/**/fw_02.ogg'),'',1.8),'fuse':(S('-12','sound-effects-from-monster-rpg-2/**/ignite.ogg'),'',1.4),
+'chicken':(S('-12','squeak-toy-sounds/**/*squeak3.wav'),P(1.25),.45),'scream':(S('-10','80-cc0-creature-sfx/**/scream_02.ogg'),P(1.5),.8),'umbrella':(S('-12','rpg-sound-pack/**/cloth-heavy.wav'),P(.85),.5),'cloth':(S('-12','rpg-sound-pack/**/cloth.wav'),'',.4),
+'drain':(S('-12','sound-effects-from-monster-rpg-2/**/Whirlpool.ogg'),P(1.1),1.7),'step_p1':(('k','kenney_impactsounds/Audio/footstep_wood_000.ogg'),'',.3),'step_p2':(('k','kenney_impactsounds/Audio/footstep_wood_002.ogg'),'',.3),
 # impacts, body
 'hit':(('k','kenney_impactsounds/Audio/impactSoft_medium_001.ogg'),P(1.2),.3),'crit':(S('-11','bell-dingschimes/bell_ding1.wav'),P(1.7),.5),
 'killding':(S('-11','bicycle-sounds/**/bicycle_horn-1.ogg'),P(1.15),.6),

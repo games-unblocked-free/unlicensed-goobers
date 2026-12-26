@@ -5,8 +5,8 @@ A silly physics FPS for the browser, by Silly Studios. Every life hands you thre
 ## What is in it
 
 - **3 modes:** Free For All, Team Battle, Capture the Undies
-- **3 maps:** Soggy Bottom Baths, Gnome Man's Land, Greasy Spoon Street
-- **16 weapons:** a primary, a secondary and a melee weapon at random each life, tuned to the same power
+- **5 maps:** Soggy Bottom Baths, Gnome Man's Land, Greasy Spoon Street, The Permit Office, The Fun Pier
+- **22 weapons:** a primary, a secondary and a melee weapon at random each life, tuned to the same power
 - **Bots** that fill any lobby up to 6 goobers and make room when real people join. Lobbies hold 8 people
 - **Coins, hats, faces, dances and death animations.** Looks only. Nothing you can buy makes you better
 

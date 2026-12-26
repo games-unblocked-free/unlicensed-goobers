@@ -73,7 +73,11 @@ export function patch(m, o = {}) {
 // ---------------------------------------------------------------- 'tex#rrggbb' -> PBR
 const T = { // name: [texture, roughness, metalness, normalScale, extra]
   tile: ['tile', 1, 1, 1], mosaic: ['mosaic', 1, 1, 1], plaster: ['plaster', 1, 1, 1], brick: ['brick', 1, 1, 1], wood: ['wood', 1, 0, .7], concrete: ['concrete', 1, 1, 1], metal: ['metal', 1, 1, .8], grass: ['grass', 2, 0, .7], dirt: ['dirt', 1.2, 0, 1], stone: ['stone', 1, 1, 1], asphalt: ['asphalt', 1, 1, 1], checker: ['checker', 1, 1, 1], hedge: ['hedge', 3, 0, .7], roof: ['roof', 1, 1, 1], fabric: ['fabric', 1, 1, 1], cardboard: ['cardboard', 1, 1, 1],
-  polymer: ['polymer', 1, 0, .7], rubber: ['polymer', .62, 0, .25], gunmetal: ['gunmetal', 1, 1, .5], chrome: ['gunmetal', .55, 1.05, .3], plastic: ['polymer', .5, 0, .2], potato: ['hide', 1.6, 0, 1], bread: ['hide', 1.7, 0, 1.2], toast: ['hide', 1.8, 0, 1.4], straw: ['fabric', .9, 0, 1.5], bone: ['hide', .8, 0, .4], banana: ['hide', 1, 0, .5], leaf: ['hide', 1.2, 0, .6], fish: ['hide', .55, 0, 1.2], sausage: ['hide', .55, 0, .6], team: ['fabric', 1, 0, 1], bark: ['wood', 1, 0, 1], hair: ['fabric', .7, 0, 1],
+  paint: ['polymer', 1, 0, .45], polymer: ['polymer', 1, 0, .7], rubber: ['polymer', .62, 0, .25], gunmetal: ['gunmetal', 1, 1, .5], chrome: ['gunmetal', .55, 1.05, .3], plastic: ['polymer', .5, 0, .2], potato: ['hide', 1.6, 0, 1], bread: ['hide', 1.7, 0, 1.2], toast: ['hide', 1.8, 0, 1.4], straw: ['fabric', .9, 0, 1.5], bone: ['hide', .8, 0, .4], banana: ['hide', 1, 0, .5], leaf: ['hide', 1.2, 0, .6], fish: ['hide', .55, 0, 1.2], sausage: ['hide', .55, 0, .6], team: ['fabric', 1, 0, 1], bark: ['wood', 1, 0, 1], hair: ['fabric', .7, 0, 1],
+}
+const PAINT = {
+  melon: 'float ml=sin(atan(vBP.x,vBP.y)*9.+sin(vBP.z*22.)*.5);diffuseColor.rgb*=mix(.35,1.25,smoothstep(-.2,.3,ml));',
+  swirl: 'vec3 sp=normalize(vBP);float sw=sin(sp.x*5.+sin(sp.y*4.+sp.z*3.)*2.4)*sin(sp.z*4.+sin(sp.x*5.)*1.7);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.12,.62),smoothstep(.12,.55,sw));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.75,1.),smoothstep(.2,.7,-sw)*.8);',
 }
 const cache = new Map(), col = h => new THREE.Color('#' + h)
 export function material(name, o = {}) {
@@ -85,11 +89,11 @@ export function material(name, o = {}) {
     const [n, r, me, ns] = T[t]; if (n === 'wood') c.lerp(new THREE.Color(1, .93, .82), .55).multiplyScalar(1.35); m = new THREE.MeshStandardMaterial({ color: c, map: tex(n + '_a', true), normalMap: tex(n + '_n'), roughnessMap: tex(n + '_r'), roughness: r, metalness: me })
     if (me) m.metalnessMap = m.roughnessMap; m.normalScale.set(ns * .5, -ns * .5); if (o.ao) m.vertexColors = true
     if (o.lightMap) { m.aoMap = m.roughnessMap; m.aoMapIntensity = .9 }
-  } else { const R = { candy: .16, ceramic: .22, eyeblk: .05, eyewht: .12, tooth: .25, dark: .5, egg: .3, ice: .08, melon: .3 }; m = new THREE.MeshStandardMaterial({ color: c, roughness: R[t] ?? .5, metalness: 0 }); if (o.ao) m.vertexColors = true; if (t === 'ice') { m.transparent = true; m.opacity = .6 } }
+  } else { const R = { candy: .16, ceramic: .22, eyeblk: .05, eyewht: .12, tooth: .25, dark: .5, egg: .3, ice: .08, melon: .3, swirl: .10, honey: .12 }; m = new THREE.MeshStandardMaterial({ color: c, roughness: R[t] ?? .5, metalness: 0 }); if (o.ao) m.vertexColors = true; if (t === 'ice') { m.transparent = true; m.opacity = .6 } }
   if (t !== 'glow' && !t.startsWith('glass')) {
-    if (o.lightMap) { m.lightMap = o.lightMap; m.lightMapIntensity = o.lmK; m.envMapIntensity = (o.env ?? .8) * (['grass', 'hedge', 'dirt', 'leaf', 'plaster', 'fabric'].includes(t) ? .35 : 1) }
-    const sss = ['leaf', 'banana', 'hedge', 'grass'].includes(t)
-    patch(m, { lm: !!o.lightMap, water: o.water, wet: o.wet && t === 'asphalt', wrap: sss ? '.45' : undefined, key: t === 'melon' ? 'melon' : '', rep: t === 'melon' ? [['#include <color_fragment>', '#include <color_fragment>\nfloat ml=sin(atan(vBP.x,vBP.y)*9.+sin(vBP.z*22.)*.5);diffuseColor.rgb*=mix(.35,1.25,smoothstep(-.2,.3,ml));']] : [] })
+    if (o.lightMap) { m.lightMap = o.lightMap; m.lightMapIntensity = o.lmK; m.envMapIntensity = (o.env ?? .8) * (['grass', 'hedge', 'dirt', 'leaf', 'plaster', 'paint', 'fabric'].includes(t) ? .35 : 1) }
+    const sss = ['leaf', 'banana', 'hedge', 'grass', 'honey'].includes(t)
+    patch(m, { lm: !!o.lightMap, water: o.water, wet: o.wet && t === 'asphalt', wrap: sss ? '.45' : undefined, key: PAINT[t] ? t : '', rep: PAINT[t] ? [['#include <color_fragment>', '#include <color_fragment>\n' + PAINT[t]]] : [] })
   }
   m.name = name; if (!o.lightMap) cache.set(key, m); return m
 }
@@ -101,7 +105,9 @@ export function dress(root, o = {}) { root.traverse(n => { if (!n.isMesh) return
 export const SKIN = {
   swamp: { n: 'Swamp Classic', a: '#4f9434', b: '#d6d98a', c: '#2f6a2a', p: 0, cost: 0 }, peach: { n: 'Peachy', a: '#f0916a', b: '#ffe0bd', c: '#d9603f', p: 0, cost: 0 }, blueberry: { n: 'Blueberry', a: '#3c62c9', b: '#b9d4ff', c: '#22337e', p: 1, cost: 150 }, grape: { n: 'Grape', a: '#7b3fb8', b: '#e6c3ff', c: '#4b1f80', p: 1, cost: 150 },
   mustard: { n: 'Mustard', a: '#e0ab1c', b: '#fff0b0', c: '#a86a10', p: 0, cost: 150 }, bubblegum: { n: 'Bubblegum', a: '#ff6fb5', b: '#ffe0f0', c: '#fff4fa', p: 1, cost: 250 }, tiger: { n: 'Budget Tiger', a: '#f07a1c', b: '#fff0d8', c: '#22130c', p: 2, cost: 350 }, cow: { n: 'Undercover Cow', a: '#f2eee6', b: '#ffc9c9', c: '#1b1614', p: 3, cost: 350 },
+  mint: { n: 'Mint Chip', a: '#7fdcb8', b: '#f4fff2', c: '#4a2a1c', p: 1, cost: 250 }, bee: { n: 'Not A Bee', a: '#f5bd18', b: '#fff2c0', c: '#1b1512', p: 2, cost: 350 }, rind: { n: 'Suspicious Melon', a: '#3f9a3a', b: '#ff6f7d', c: '#17502a', p: 7, cost: 400 },
   toxic: { n: 'Do Not Lick', a: '#c5ff1f', b: '#1c1c22', c: '#1c1c22', p: 1, cost: 450 }, lava: { n: 'Lava Lamp', a: '#38140e', b: '#ff7a1f', c: '#ff5a12', p: 4, cost: 700 }, galaxy: { n: 'Space Lint', a: '#141338', b: '#7a5cff', c: '#6fe0ff', p: 5, cost: 900 }, gold: { n: 'Tax Bracket', a: '#e8b030', b: '#fff0b0', c: '#ffd766', p: 6, cost: 1500 },
+  static: { n: 'No Signal', a: '#2c2f36', b: '#c9ced6', c: '#e8f2ff', p: 9, cost: 800 }, oil: { n: 'Petrol Station Puddle', a: '#3a2a60', b: '#2b2540', c: '#ffffff', p: 8, cost: 1100 },
 }
 const PAT = `
 uniform vec3 uCa,uCb,uCc,uRim;uniform float uPat,uHurt,uProt,uWetK;uniform sampler2D uHide;
@@ -109,7 +115,7 @@ float nz(vec3 p){return texture2D(uNoise,p.xy*.9+p.z*.37).r*.5+texture2D(uNoise,
 vec4 tri(vec3 p,vec3 n){vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;return texture2D(uHide,p.yz)*w.x+texture2D(uHide,p.xz)*w.y+texture2D(uHide,p.xy)*w.z;}`
 export function skinMaterial(id, fp = false) {
   const S = SKIN[id] || SKIN.swamp, u = { uCa: { value: new THREE.Color(S.a) }, uCb: { value: new THREE.Color(S.b) }, uCc: { value: new THREE.Color(S.c) }, uPat: { value: S.p }, uRim: { value: new THREE.Color(0, 0, 0) }, uHurt: { value: 0 }, uProt: { value: 0 }, uWetK: { value: 0 }, uHide: { value: tex('hide_a') } }
-  const m = new THREE.MeshStandardMaterial({ roughness: S.p === 6 ? .25 : .48, metalness: S.p === 6 ? .85 : 0, vertexColors: true, envMapIntensity: 1.6 })
+  const m = new THREE.MeshStandardMaterial({ roughness: S.p === 6 ? .25 : S.p === 8 ? .2 : .48, metalness: S.p === 6 ? .85 : S.p === 8 ? .55 : 0, vertexColors: true, envMapIntensity: 1.6 })
   patch(m, {
     u, wrap: '.55', key: fp ? 'skinf' : 'skin', pars: PAT, rep: [['#include <color_fragment>', `
       vec3 mk=${fp ? 'vec3(0.,.22,vColor.b)' : 'vColor.rgb'};vec3 bp=vBP*${fp ? '5.' : '1.'};vec3 bn=normalize(cross(dFdx(vBP),dFdy(vBP)));float hd=tri(bp*2.6,bn).r;
@@ -118,6 +124,9 @@ export function skinMaterial(id, fp = false) {
       else if(uPat>1.5&&uPat<2.5){float st=sin(bp.y*34.+sin(bp.x*9.)*1.6+n1*7.+abs(bp.x)*8.);k=mix(k,uCc,smoothstep(.45,.62,st));}
       else if(uPat>2.5&&uPat<3.5)k=mix(k,uCc,smoothstep(.50,.525,nz(bp*.62+1.7)));
       else if(uPat>3.5&&uPat<5.5)k=mix(k,k*1.6,n1);
+      else if(uPat>6.5&&uPat<7.5)k=mix(k,uCc,smoothstep(-.1,.35,sin(atan(bp.x,bp.z)*9.+n1*7.+sin(bp.y*24.)*.5)));
+      else if(uPat>7.5&&uPat<8.5)k=.12+.88*pow(.5+.5*cos(6.283*(bp.y*1.1+n1*1.9+bp.x*.5+uT*.05+vec3(0.,.33,.67))),vec3(1.4));
+      else if(uPat>8.5)k=mix(k,uCc,step(.5,fract(sin(dot(floor(bp*46.)+floor(uT*14.),vec3(12.98,78.23,37.7)))*43758.5))*.75)*(.8+.2*sin(bp.y*90.-uT*9.));
       else k=mix(k,uCc,smoothstep(.45,.85,n1)*.55);
       k=mix(k,uCb,mk.r*.92);k*=mix(.78,1.12,hd)*mix(.9,1.06,n2);k*=mix(.42,1.,mk.b);
       k=mix(k,k*vec3(1.25,.72,.66)+vec3(.05,0.,0.),mk.g*.30);                                  // thin bits show some blood

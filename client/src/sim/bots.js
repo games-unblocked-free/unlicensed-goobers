@@ -3,7 +3,7 @@ import { v3, add, sub, mul, dot, len, dist, hdist, norm, clamp, lerp, wrap, dirO
 
 // Preferred fighting distance and how the bot uses each gun
 const STYLE = {
-  quack: [6, 22, 14], toaster: [0, 9, 5], swapper: [12, 60, 24], bass: [5, 22, 12], gumball: [3, 18, 9], yoinker: [2, 16, 8],
+  quack: [6, 22, 14], toaster: [0, 9, 5], swapper: [12, 60, 24], bass: [5, 22, 12], gumball: [3, 18, 9], yoinker: [2, 16, 8], bees: [3, 19, 9], bowling: [2, 20, 9], stapler: [2, 20, 10], popper: [0, 7, 3.6], chicken: [0, 2.5, 1.3], umbrella: [0, 3.1, 2],
   pistol: [2, 18, 9], banana: [5, 26, 14], bubble: [2, 13, 7], bighead: [4, 28, 13], potato: [4, 14, 9], trout: [0, 2.6, 1.4], mallet: [0, 2.5, 1.3], plunger: [0, 2.6, 1.3], pan: [0, 2.5, 1.3], baguette: [0, 3.4, 2.2],
 }
 const TRAITS = ['rusher', 'sneaky', 'steady', 'jumpy']
@@ -96,7 +96,7 @@ export class Bot {
     let ty, tp = 0; const e = w.eye(p)
     if (vis && a?.alive) {
       const sp = W.speed || (id === 'yoinker' ? 31 : 0), fl = sp ? D / sp * (.75 + S * .25) : 0, head = (id === 'bighead' && a.big > .3) || (id === 'swapper' && S > .6) || (this.headAim ??= this.r() < S * .4)
-      let c = head ? w.headC(a) : w.chest(a); c = add(c, a.vel, fl); if (fl && !a.ground) c.y -= 6 * fl * fl; if (W.proj === 'bass' || W.proj === 'potato' || W.proj === 'duck') c.y += 10 * fl * fl - (W.proj === 'potato' ? 3 : 1.6) * fl; if (id === 'yoinker') c.y += 8 * fl * fl; if (W.proj === 'bass' && a.ground) c.y -= .35
+      let c = head ? w.headC(a) : w.chest(a); c = add(c, a.vel, fl); if (fl && !a.ground) c.y -= 6 * fl * fl; if (W.proj === 'bass' || W.proj === 'potato' || W.proj === 'duck') c.y += 10 * fl * fl - (W.proj === 'potato' ? 3 : 1.6) * fl; if (id === 'yoinker') c.y += 8 * fl * fl; if (W.proj === 'bass' && a.ground) c.y -= .35; if (W.proj === 'bowl') { const f2 = Math.min(fl, .34); c.y += 10 * f2 * f2 - .8 * f2 - (a.ground ? .2 : 0) }
       this.errA += dt * (1.3 + this.r() * 2); const lat = Math.hypot(a.vel.x, a.vel.z), er = lerp(.085, .026, S) * (1 + lat * .07) * clamp(1.6 - (w.t - m.first) * .8, .75, 1.6) * (p.bigErr || 1)
       ty = yawTo(e, c) + Math.sin(this.errA * 1.7) * er; tp = pitchTo(e, c) + Math.cos(this.errA * 2.3) * er * .6
     } else if (m && w.t - m.t < 2.5) { const c = add(m.p, m.v || v3(), .4); ty = yawTo(e, c); tp = pitchTo(e, add(c, v3(0, 1, 0))) * .6 }
@@ -111,7 +111,7 @@ export class Bot {
       const [lo, hi, mid] = STYLE[id]; I.slot = this.weapon(D, vis)
       const aim = vis ? Math.hypot(wrap(ty - this.yaw), tp - this.pitch) : 9, tol = W.kind === 'melee' ? .5 : Math.max(.045, .55 / D) * (W.splash ? 1.6 : 1) * (W.auto ? 1.5 : 1)
       if (vis && w.t - m.first > react && !w.frozen) {
-        if (W.kind === 'melee') { if (D < W.reach + .1) I.fire = this.tap(dt, .1); if (W.alt === 'bonk' && D > 3 && D < 9 && p.ground && this.r() < .02) I.alt = true; if (W.alt === 'spin' && D < 2.6 && this.r() < .05) I.alt = true; if (W.alt === 'grapple' && D > 4 && D < 18 && aim < .12 && this.r() < .06) I.alt = true }
+        if (W.kind === 'melee') { if (D < W.reach + .1) I.fire = this.tap(dt, .1); if (W.alt === 'bonk' && D > 3 && D < 9 && p.ground && this.r() < .02) I.alt = true; if (W.alt === 'spin' && D < 2.6 && this.r() < .05) I.alt = true; if (W.alt === 'scream' && D < 4.8 && this.r() < .05) I.alt = true; if (W.alt === 'glide' && D > 4 && D < 12 && p.ground && this.r() < .015) this.gl = w.t + 1.1; if (W.alt === 'grapple' && D > 4 && D < 18 && aim < .12 && this.r() < .06) I.alt = true }
         else if (id === 'yoinker') { if (p.hold == null) I.fire = this.tap(dt, .25); else { this.hold += dt; if (this.hold > .28 && aim < tol * 1.6 && D < 22) { I.fire = this.tap(dt, .1); if (I.fire) this.hold = 0 } } }
         else if (D < hi * 1.7) { if (W.spin && aim < tol * 4) I.fire = true; else if (aim < tol) I.fire = W.auto ? true : this.tap(dt, lerp(.16, .05, S)); if (D > 9 && W.kind !== "yoink") I.alt = W.scope ? D > 12 : D > 12 && W.ads < W.spread }
       }
@@ -131,13 +131,22 @@ export class Bot {
       if (p.ground && st && !st.jump && this.trait !== 'steady' && this.r() < .006) this.slideT = .6
     }
     if (st?.jump && p.ground) I.jump = true; if (this.jumpT > 0) { this.jumpT -= dt; I.jump = p.ground } if (this.slideT > 0) { this.slideT -= dt; I.crouch = true }
+    if (p.load[2] === 'umbrella') { // an umbrella is also a parachute
+      if (!p.ground && p.vel.y < -6 && !w.ray(p.pos, v3(0, -1, 0), 4.5, false)) { this.gl = w.t + 2.5; if (p.slot !== 2) I.slot = 2 } if (this.gl > w.t && p.slot === 2) { I.alt = true; I.fire = false }
+    }
     // potato on me? run at someone
-    for (const q of w.proj.values()) { if (q.stick?.id === p.id) { let b = null, bd = 9; for (const o of w.players.values()) if (o !== p && o.alive && dist(o.pos, p.pos) < bd) { bd = dist(o.pos, p.pos); b = o } if (b) mv = norm({ x: b.pos.x - p.pos.x, y: 0, z: b.pos.z - p.pos.z }) } else if ((q.type === 'bass' || q.type === 'potato') && this.r() < S && dist(q.p, p.pos) < 3.4) { const o = w.players.get(q.by); if (o && w.foe(o, p)) { const aw = norm({ x: p.pos.x - q.p.x, y: 0, z: p.pos.z - q.p.z }); if (!this.edge(aw)) mv = norm(add(mv, aw, 1.6)) } } }
+    for (const q of w.proj.values()) { if (q.stick?.id === p.id) { let b = null, bd = 9; for (const o of w.players.values()) if (o !== p && o.alive && dist(o.pos, p.pos) < bd) { bd = dist(o.pos, p.pos); b = o } if (b) mv = norm({ x: b.pos.x - p.pos.x, y: 0, z: b.pos.z - p.pos.z }) } else if ((q.type === 'bass' || q.type === 'potato' || q.type === 'bowl') && this.r() < S && dist(q.p, p.pos) < 3.4) { const o = w.players.get(q.by); if (o && w.foe(o, p)) { const aw = norm({ x: p.pos.x - q.p.x, y: 0, z: p.pos.z - q.p.z }); if (!this.edge(aw)) mv = norm(add(mv, aw, 1.6)) } } }
     // unstick
     if (len(mv) > .3 && !w.frozen) { this.stuckT = (this.stuckT || 0) + dt; if (this.stuckT > .55) { if (dist(p.pos, this.lastP) < .45 && !(fight && p.slot === 2)) { this.stuck++; I.jump = true; this.repath = 0; this.strafe *= -1; if (this.stuck > 1) { this.dodge = { d: norm(v3(this.r() - .5, 0, this.r() - .5)), t: w.t + .45 } } if (this.stuck > 5) { this.path = null; this.roamT = 0; this.stuck = 0; if (this.gp) { const n = this.nav.near(this.gp); if (n >= 0) this.nav.heat[n] += 3 } } } else this.stuck = 0; this.stuckT = 0; this.lastP = { ...p.pos } } } else this.stuckT = 0
-    if (this.dodge && w.t < this.dodge.t) mv = this.dodge.d
+    if (this.dodge && w.t < this.dodge.t && !this.edge(this.dodge.d)) mv = this.dodge.d
+    // over open water: look where momentum is about to put these feet, and head back to solid planks if that is nowhere
+    if (w.map.water?.sea && !st?.jump && p.vel.y < 6 && !(this.gl > w.t)) {
+      const T = p.ground ? .3 : .22, o = { x: p.pos.x + p.vel.x * T + mv.x * .4, y: p.pos.y, z: p.pos.z + p.vel.z * T + mv.z * .4 }
+      if (this.over(o)) { const i = this.nav.near(p.pos); if (i >= 0) { const n = this.nav.pos(i), to = v3(n.x - p.pos.x, 0, n.z - p.pos.z); mv = norm(add(to, v3(p.vel.x, 0, p.vel.z), p.ground ? -.3 : -.12)); I.jump = I.crouch = false; this.slideT = this.jumpT = 0; this.strafeT = 0 } }
+    }
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw); I.mx = mv.x * c - mv.z * s; I.mz = -mv.x * s - mv.z * c; I.yaw = this.yaw; I.pitch = this.pitch; return I
   }
   tap(dt, gap) { if (this.w.t > this.click) { this.click = this.w.t + gap + this.r() * gap * .7 + .035; return true } return false }
+  over(q) { return !this.w.ray({ x: q.x, y: q.y + .6, z: q.z }, v3(0, -1, 0), 8, false) } // nothing but sea down there
   edge(d) { const q = add(add(this.p.pos, d, 1.1), v3(0, .6, 0)), o = add(this.p.pos, v3(0, .6, 0)); if (this.w.ray(o, d, 1.0, false)) return true; const h = this.w.ray(q, v3(0, -1, 0), 2.6, false); return !h }
 }

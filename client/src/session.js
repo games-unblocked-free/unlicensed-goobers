@@ -8,7 +8,7 @@ import { A, loadMap } from './gfx/assets.js'
 import { cleanCos, cosmetics, save } from './save.js'
 import { Net } from './net.js'
 const now = () => performance.now() / 1000, MK = Object.keys(MAPS), GK = Object.keys(MODES), UK = Object.keys(MUTATORS), VOTE = 15, RES = 12
-const OK = new Set('fire proj pend stick claim boom phit yoink throw peel slip heal eat jump land slide tramp ungrap splash rl draw swing thwack clang emote'.split(' '))
+const OK = new Set('fire proj pend stick claim boom phit yoink throw peel slip heal eat jump land slide tramp ungrap splash rl draw swing thwack clang emote strike'.split(' '))
 const sane = (v, d = 0) => v == null || typeof v === 'boolean' || (typeof v === 'number' ? Number.isFinite(v) && Math.abs(v) < 1e5 : typeof v === 'string' ? v.length < 48 : d < 4 && (Array.isArray(v) ? v.length < 90 && v.every(x => sane(x, d + 1)) : typeof v === 'object' && Object.keys(v).length < 16 && Object.values(v).every(x => sane(x, d + 1))))
 const cleanName = s => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u206f<>]/g, '').trim().slice(0, 16) || 'Goober'
 
@@ -77,7 +77,7 @@ export class Session {
   }
   peerEv(from, p, e) {
     const w = this.w; if (!OK.has(e.e) || (w.frozen && !['draw', 'emote', 'rl', 'jump', 'land'].includes(e.e))) return; const refl = (e.e === 'claim' && e.w === 'pan' && e.v === from) || (e.e === 'proj' && e.b) || e.e === 'clang' || e.e === 'pend' || e.e === 'stick'; if (e.i !== undefined && e.i !== from && !refl) return
-    if (e.w !== undefined && !WEAPONS[e.w]) return; if (e.e === 'claim' && e.i === from && !['quack', 'potato', 'bass', 'bubble', 'gumball'].includes(e.w) && !p.load.includes(e.w)) return
+    if (e.w !== undefined && !WEAPONS[e.w]) return; if (e.e === 'claim' && e.i === from && !['quack', 'potato', 'bass', 'bubble', 'gumball', 'bees', 'bowling'].includes(e.w) && !p.load.includes(e.w)) return
     if (e.e === 'heal') { if (e.i !== from || e.d !== 28 || p.load[2] !== 'baguette' || p.healT > w.t) return; p.healT = w.t + 1.4 } if (e.e === 'boom' && !(e.r <= 4.2)) return; if (e.e === 'phit' && (!Array.isArray(e.m) || Math.hypot(...e.m) > 90)) return
     w.apply(e); if (!['claim', 'phit', 'yoink', 'throw'].includes(e.e)) this.net.all({ t: 'e', e }, false, from)
   }

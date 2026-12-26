@@ -1,4 +1,4 @@
-"""All 15 weapons. Origin = right-hand grip. Animated parts are separate named children.
+"""All the weapons. Origin = right-hand grip. Animated parts are separate named children.
 The rifle and pistol silhouettes are built from scratch using the uploaded AR and 9 mm as reference."""
 import sys,os;sys.path.insert(0,os.path.dirname(__file__))
 from bl import *
@@ -271,3 +271,130 @@ def baguette(r):
     extrude('bag',[(-.040,-.02),(.040,-.02),(.043,.055),(.030,.045),(.015,.058),(0,.046),(-.018,.058),(-.030,.045),(-.043,.055)],.082,(0,0,-.02),'cardboard#e8d9b8',bevel=.012,parent=r)
     pts(r,(0,0,.62),None,sight=(0,-.1,.1))
 
+
+# ---------------------------------------------------------------- content pack 1: Now With More Problems
+def bee(par,s,name='bee',loc=(0,0,0),rot=(0,0,0)):
+    """facing +Y"""
+    r=empty(name,loc,rot,parent=par);Y='fabric#f5b818';K='fabric#201a18'
+    sph('b0',.30*s,(0,.16*s,0),Y,(.95,.85,.95),u=16,v=10,parent=r);sph('b1',.33*s,(0,-.02*s,-.01*s),K,(.98,.62,.98),u=16,v=10,parent=r);sph('b2',.33*s,(0,-.18*s,-.02*s),Y,(.95,.62,.95),u=16,v=10,parent=r);sph('b3',.25*s,(0,-.34*s,-.03*s),K,(.95,.70,.95),u=16,v=10,parent=r)
+    cyl('st',.045*s,.16*s,(0,-.54*s,-.03*s),STEEL,r2=.004*s,n=8,bevel=0,rot=(pi/2,0,0),parent=r);sph('hd',.24*s,(0,.42*s,.04*s),Y,u=16,v=10,parent=r)
+    for x in(-1,1):
+        sph('ey',.095*s,(x*.11*s,.58*s,.10*s),'eyewht#ffffff',u=12,v=8,parent=r);sph('pu',.05*s,(x*.10*s,.655*s,.10*s),'eyeblk#0a0a0a',u=10,v=6,parent=r);box('br',(.17*s,.05*s,.045*s),(x*.12*s,.60*s,.20*s),K,rot=(0,x*.5,0),bevel=.01*s,parent=r)
+        tube('an',[(x*.06*s,.46*s,.24*s),(x*.10*s,.54*s,.38*s),(x*.16*s,.62*s,.40*s)],.018*s,K,r,n=5);w=empty('wing'+('R' if x>0 else 'L'),(x*.10*s,.0,.26*s),parent=r);sph('wg',.30*s,(x*.24*s,-.05*s,.05*s),'glass#eaf8ff',(1,.55,.07),(0,-x*.35,0),u=14,v=8,parent=w)
+    return r
+def pin(par,s,name='pin',loc=(0,0,0),rot=(0,0,0)):
+    r=empty(name,loc,rot,parent=par);lathe('pn',[(0,0),(.13*s,0),(.15*s,.02*s),(.24*s,.34*s),(.215*s,.52*s),(.115*s,.80*s),(.105*s,.90*s),(.135*s,1.04*s),(.12*s,1.15*s),(.06*s,1.21*s),(0,1.22*s)],m='ceramic#f6f2e8',axis='z',n=26,parent=r,smooth=70)
+    for z in(.78,.87):torus('ps',(.119 if z<.8 else .107)*s,.014*s,(0,0,z*s),'ceramic#d8262c',axis='z',n=24,k=6,parent=r)
+    return r
+@weapon
+def bees(r):
+    WD='wood#8a5a30';ST='straw#dca545';BR='chrome#d9a441'
+    grip(r,WD);trigger(r);guard(r)
+    extrude('stock',[(-.03,.06),(-.03,.012),(-.11,-.014),(-.25,-.05),(-.262,.052),(-.12,.064)],.038,m=WD,bevel=.011,seg=3,parent=r);box('pad',(.040,.014,.106),(0,-.262,.001),RUB,bevel=.005,parent=r)
+    extrude('bed',[(-.03,.03),(-.03,.066),(.34,.062),(.34,.036),(.10,.026)],.046,m=WD,bevel=.008,seg=3,parent=r)
+    # a straw skep: coils of rope stacked into a hive
+    for i in range(9):
+        t=i/8;R=.088*math.sqrt(max(.02,1-(t*.97)**2.3));torus('coil',max(.012,R-.010),.0122,(0,.10,.082+i*.0165),ST,axis='z',n=24,k=6,parent=r)
+    sph('core',.076,(0,.10,.090),'straw#a8742c',(1,1,1.65),u=20,v=12,parent=r);cyl('hole',.024,.02,(0,.186,.115),'dark#120a04',bevel=0,parent=r);torus('holer',.026,.006,(0,.192,.115),ST,n=20,k=8,parent=r)
+    box('plate',(.050,.004,.020),(0,.0165,.112),BR,rot=(-.05,0,0),bevel=.002,parent=r);text('tx','OCCUPIED',.0095,(0,.0135,.112),'polymer#2a1a0c',depth=.001,parent=r)
+    # brass horn
+    lathe('horn',[(.012,-.10),(.019,-.10),(.019,.06),(.022,.12),(.034,.18),(.054,.215),(.057,.222),(.050,.222),(.028,.18),(.014,.10)],(0,.30,.086),m=BR,parent=r);torus('hb',.0215,.005,(0,.33,.086),BR,n=20,k=8,parent=r)
+    for i,(x,z,l) in enumerate(((-.045,.052,.035),(.02,.036,.05),(.05,.075,.028))):tube('drip',[(x,.515,z+.012),(x,.518,z),(x,.516,z-l)],.0062,'honey#ffae1a',r,n=8,taper=[.8,.8,1.35])
+    m=part(r,'mag',(0,.115,.012));cyl('jar',.034,.070,(0,0,-.036),'glass#fff1cf',axis='z',bevel=.007,seg=3,parent=m);cyl('hn',.0300,.052,(0,0,-.043),'honey#ffae1a',axis='z',bevel=.005,parent=m);cyl('lid',.0365,.014,(0,0,.004),BR,axis='z',bevel=.002,parent=m);box('lb',(.036,.002,.026),(0,-.0345,-.040),'cardboard#f3e6c4',bevel=0,parent=m)
+    bee(r,.070,'bee0',(.066,.10,.225),(0,0,.6));bee(r,.060,'bee1',(-.080,.05,.205),(0,0,-1.9));bee(r,.055,'bee2',(.03,.34,.128),(0,0,2.6))
+    pts(r,(0,.535,.092),(0,.27,.034),sight=(0,-.15,.262))
+@weapon
+def bowling(r):
+    L='wood#d9a865';D='wood#6f4526';RD='candy#d02a34'
+    grip(r,RUB);trigger(r);guard(r)
+    # a strip of actual bowling lane bent into a launcher
+    for i in range(7):
+        a=(i-3)*.46;box('plank',(.045,.60,.010),(.094*math.sin(a),.16,.142-.094*math.cos(a)),L if i%2 else 'wood#c08a48',rot=(0,-a,0),bevel=.002,seg=1,parent=r)
+    for y in(-.12,.12,.34):
+        torus('hoop',.101,.0095,(0,y,.142),RD if y<.3 else STEEL,n=34,k=8,parent=r)
+    box('spine',(.034,.50,.030),(0,.12,.030),DGUN,bevel=.006,parent=r);lathe('lip',[(.090,.0),(.108,.0),(.116,.022),(.108,.036),(.092,.030)],(0,.445,.142),m=RD,parent=r)
+    for i in range(3):
+        for s in(-1,1):extrude('arrow',[(.30+i*.0-abs(0),.0),(.335,.0),(.317,.02)],.012,(s*(.012+i*.012),-.02*i,.0515+.0018*i*i),'polymer#a02020',bevel=0,parent=r)
+    b=part(r,'ball',(0,.05,.142));sph('bl',.082,(0,0,0),'swirl#4a2bd0',u=36,v=24,parent=b)
+    for x,z in((-.014,.018),(.014,.018),(0,-.014)):cyl('hl',.0095,.01,(x,-.0785,z+.004),'dark#0a0812',n=14,bevel=0,parent=b)
+    p=part(r,'plunger',(0,-.10,.142));cyl('pp',.076,.014,(0,0,0),STEEL,parent=p);cyl('pr',.012,.11,(0,-.055,0),STEEL,parent=p);sph('pk',.021,(0,-.115,0),RD,u=16,v=10,parent=p)
+    for i in range(6):torus('spr',.030-.0*i,.0045,(0,-.115-.0+i*.001,.142),STEEL,n=20,k=6,parent=r) if i==0 else None
+    extrude('stock',[(-.05,.055),(-.05,.020),(-.13,-.014),(-.25,-.045),(-.262,.050),(-.14,.062)],.040,m=D,bevel=.011,seg=3,parent=r);box('pad',(.044,.015,.10),(0,-.262,.004),RUB,bevel=.005,parent=r)
+    pin(r,.115,'grippin',(0,.27,-.125))
+    box('score',(.012,.090,.052),(-.112,.0,.150),BLK,bevel=.004,parent=r);
+    for i in range(3):text('x','X',.030,(-.1185,-.026+i*.026,.150),'glow#ff5a3c',rot=(pi/2,0,-pi/2),depth=.001,parent=r)
+    pts(r,(0,.50,.142),(0,.27,-.045),(0,0,0),sight=(0,-.17,.262))
+@weapon
+def stapler(r):
+    RD='candy#d3222e';CH='chrome#cfd5dc'
+    grip(r,RUB,l=.092);trigger(r);guard(r);box('mt',(.030,.07,.028),(0,.01,.034),DGUN,bevel=.005,parent=r)
+    extrude('base',[(-.075,.046),(-.085,.058),(-.070,.068),(.185,.062),(.196,.054),(.190,.046)],.050,m=DGUN,bevel=.006,seg=3,parent=r);box('anvil',(.026,.030,.004),(0,.168,.0655),CH,bevel=.001,parent=r)
+    cyl('hinge',.0135,.060,(0,-.062,.090),CH,axis='x',parent=r)
+    for s in(-1,1):extrude('ear',[(-.082,.055),(-.040,.055),(-.048,.105),(-.076,.105)],.004,(s*.0265,0,0),CH,bevel=.001,parent=r)
+    a=part(r,'arm',(0,-.062,.090));extrude('top',[(-.018,-.004),(-.022,.024),(.02,.040),(.12,.042),(.225,.030),(.250,.012),(.246,-.004)],.046,m=RD,bevel=.012,seg=5,parent=a);extrude('chan',[(-.004,-.016),(-.004,.002),(.240,.0),(.240,-.016)],.024,m=CH,bevel=.002,parent=a)
+    box('nose',(.032,.014,.036),(0,.243,-.004),CH,bevel=.003,parent=a);text('t','RED TAPE',.021,(.0236,.112,.018),'polymer#ffffff',rot=(pi/2,0,pi/2),depth=.0008,parent=a);text('t','RED TAPE',.021,(-.0236,.112,.018),'polymer#ffffff',rot=(pi/2,0,-pi/2),depth=.0008,parent=a)
+    box('rs',(.016,.008,.010),(0,.0,.036),DGUN,bevel=.001,parent=a);box('fs',(.004,.010,.012),(0,.215,.036),'glow#ffd24a',bevel=.001,parent=a)
+    m=part(r,'mag',(0,.04,.068))
+    for i in range(16):box('sp',(.013,.0048,.014),(0,-.05+i*.0062,.0),STEEL,bevel=.0008,seg=1,parent=m)
+    # the roll of red tape
+    k=part(r,'tape',(.040,-.02,.062));torus('tp',.026,.011,(0,0,0),'candy#e0202e',axis='x',n=28,k=8,parent=k);cyl('tc',.016,.018,(0,0,0),'cardboard#c99f63',axis='x',parent=k);tube('tl',[(.0,.034,-.004),(.004,.040,-.05),(-.002,.028,-.085),(.004,.036,-.12)],.004,'candy#e0202e',k,n=5)
+    pts(r,(0,.20,.086),(-.004,.006,-.034),(0,0,-.12),sight=(0,-.12,.143))
+@weapon
+def popper(r):
+    A='plastic#ff4f9a';B='plastic#2fc7c0';Y='plastic#ffd21f'
+    grip(r,'rubber#ffd21f',l=.092);trigger(r);guard(r);extrude('fr',[(-.040,.030),(-.045,.060),(-.02,.078),(.14,.074),(.14,.044),(.06,.028)],.040,m='polymer#5b2a86',bevel=.009,seg=3,parent=r)
+    for k,s in enumerate((-1,1)):
+        x=s*.030;c=A if s<0 else B
+        lathe('tb',[(0,-.085),(.018,-.085),(.027,-.070),(.028,.0),(.031,.075),(.041,.120),(.043,.124),(.037,.124),(.027,.075),(.022,.02),(0,.02)],(x,.125,.092),m=c,parent=r,n=30)
+        for i in range(4):torus('sp',.0288+.0011*i,.0032,(x,.070+i*.034,.092),Y if i%2 else 'plastic#ffffff',n=26,k=6,parent=r)
+        cp=part(r,f'cap{k}',(x,.215,.092));cyl('cd',.034,.004,(0,0,0),'plastic#ffffff',bevel=0,parent=cp);text('b','!',.040,(0,.003,0),'plastic#ff3b5c',rot=(pi/2,0,pi),depth=.001,parent=cp)
+        q=part(r,f'cord{k}',(x,.035,.092));tube('cd',[(0,0,0),(s*.002,-.045,.004),(0,-.085,-.004)],.0028,'fabric#ffffff',q,n=5);torus('rg',.011,.0026,(0,-.096,-.004),'rubber#ffd21f',axis='x',n=16,k=6,parent=q)
+    # party blower that unrolls when it goes off
+    p=part(r,'blower',(0,.10,.140));cyl('bp',.007,.09,(0,-.02,0),'candy#ffffff',parent=p);torus('bc',.017,.007,(0,.035,.016),'candy#ff7a1f',axis='x',n=22,k=8,parent=p);torus('bc2',.007,.005,(0,.035,.016),'candy#ffd21f',axis='x',n=16,k=8,parent=p)
+    random.seed(8)
+    for i in range(14):box('cf',(.010,.007,.001),(random.uniform(-.05,.05),random.uniform(.05,.2),.128+random.uniform(-.004,.004)),'candy#'+('ff4f9a','2fc7c0','ffd21f','7b52e0')[i%4],rot=(random.uniform(-.5,.5),random.uniform(-.5,.5),i),bevel=0,parent=r)
+    h=part(r,'hammer',(0,-.040,.078));box('hm',(.009,.012,.024),(0,-.005,.008),STEEL,rot=(.5,0,0),bevel=.002,parent=h)
+    pts(r,(0,.27,.092),(-.004,.006,-.034),(0,0,-.12),sight=(0,-.10,.163))
+@weapon
+def chicken(r):
+    Y='rubber#f3cf3a';RD='rubber#e2322c';O='rubber#f08a1c'
+    for s in(-1,1):
+        tube('leg',[(s*.016,0,-.10),(s*.017,.0,.0),(s*.022,.0,.10)],.0115,O,r,n=8)
+        for a in(-.6,0,.6):tube('toe',[(s*.016,0,-.10),(s*.016+.030*math.sin(a),.030*math.cos(a),-.118)],.0070,O,r,n=6,taper=[1,.6])
+    b=part(r,'body',(0,0,.10));sph('bd',.078,(0,0,.075),Y,(.88,.95,1.25),u=26,v=18,parent=b)
+    for s in(-1,1):sph('wg',.052,(s*.066,-.004,.075),Y,(.35,.8,1.25),(0,s*.25,0),u=16,v=10,parent=b)
+    for i in range(3):sph('tl',.026,((i-1)*.022,-.070,.012),Y,(.6,1.2,1),(.7,0,(i-1)*.5),u=12,v=8,parent=b)
+    n=part(r,'neck',(0,0,.25));tube('nk',[(0,0,-.02),(0,.006,.06),(0,-.004,.13),(0,.004,.185)],.030,Y,n,n=12,taper=[1.35,.95,.88,1.0]);h=part(n,'head',(0,.004,.20));sph('hd',.043,(0,0,.012),Y,(.92,1.05,1),u=22,v=14,parent=h)
+    j=part(h,'jaw',(0,.030,.000));cyl('bk',.021,.050,(0,.022,-.004),O,r2=.003,n=14,rot=(-pi/2,0,0),bevel=0,parent=j);cyl('bku',.024,.058,(0,.056,.016),O,r2=.003,n=14,rot=(-pi/2,0,0),bevel=0,parent=h)
+    for i in range(4):sph('cm',.0155-.001*i,(0,.022-i*.018,.056-abs(i-1)*.004),RD,(.55,1,1.35),u=12,v=8,parent=h)
+    for s in(-1,1):sph('wt',.0135,(s*.008,.034,-.036),RD,(.7,.8,1.6),u=10,v=7,parent=h);sph('ey',.0150,(s*.026,.026,.028),'eyewht#ffffff',u=14,v=9,parent=h);sph('pu',.0072,(s*.032,.037,.029),'eyeblk#0a0a0a',u=10,v=6,parent=h)
+    pts(r,(0,0,.48),None,sight=(0,-.1,.1))
+@weapon
+def umbrella(r):
+    K='fabric#23262f';NV='fabric#cf1f2e'
+    tube('hook',[(0,.0,.05),(0,.0,-.055),(0,.012,-.100),(0,.050,-.112),(0,.080,-.090),(0,.082,-.062)],.0135,'wood#7a4a26',r,n=12);torus('col',.0150,.005,(0,0,.056),STEEL,axis='z',n=20,k=6,parent=r)
+    cyl('shaft',.0062,.60,(0,0,.34),STEEL,axis='z',parent=r,n=12);cyl('tip',.0060,.07,(0,0,.670),STEEL,axis='z',r2=.0018,n=10,bevel=0,parent=r)
+    f=part(r,'furl',(0,0,.0));n=16;bm=bmesh.new();rings=[]
+    for i in range(12):
+        t=i/11;z=.16+.475*t;R=(.030+.012*math.sin(t*pi))*(1-t**4*.75);rings.append([bm.verts.new(((R*(1+.22*(k%2)))*math.cos(k*2*pi/n+t*1.5),(R*(1+.22*(k%2)))*math.sin(k*2*pi/n+t*1.5),z)) for k in range(n)])
+    for a,b in zip(rings,rings[1:]):
+        for k in range(n):bm.faces.new((a[k],a[(k+1)%n],b[(k+1)%n],b[k]))
+    from_bm(bm,'fl',K,f,smooth=70);torus('strap',.037,.0055,(0,0,.30),NV,axis='z',n=20,k=6,parent=f);sph('btn',.007,(0,.043,.30),STEEL,u=10,v=6,parent=f)
+    for k in range(8):sph('rt',.0045,(.037*math.cos(k*pi/4),.037*math.sin(k*pi/4),.160),STEEL,u=8,v=5,parent=f)
+    o=part(r,'open',(0,0,.632));N=8;R=.50
+    for g in range(N):
+        bm=bmesh.new();U=6;Vn=8;G=[]
+        for v in range(Vn+1):
+            t=v/Vn;row=[]
+            for u in range(U+1):
+                w=u/U;a=(g+w)*2*pi/N;sag=math.sin(w*pi);rr=R*math.sin(t*1.18)/math.sin(1.18)*(1-.10*sag*t);z=-.30*(1-math.cos(t*1.18))/(1-math.cos(1.18))+ .026*sag*t*t;row.append(bm.verts.new((rr*math.cos(a),rr*math.sin(a),z)))
+            G.append(row)
+        for v in range(Vn):
+            for u in range(U):
+                q=[G[v][u],G[v+1][u],G[v+1][u+1],G[v][u+1]]
+                if v==0:q=[G[0][u],G[1][u],G[1][u+1]] if u==0 else [G[0][u],G[1][u],G[1][u+1]]
+                bm.faces.new(q)
+        s=from_bm(bm,'gore',NV if g%2 else 'fabric#f3efe4',o,smooth=80);m=s.modifiers.new('s','SOLIDIFY');m.thickness=.004;apply(s);shade(s,60)
+        a=g*2*pi/N;tube('rib',[(0,0,-.008),(.25*math.cos(a),.25*math.sin(a),-.075),(.49*math.cos(a),.49*math.sin(a),-.292)],.0036,STEEL,o,n=5);tube('str',[(0,0,-.24),(.25*math.cos(a),.25*math.sin(a),-.082)],.0028,STEEL,o,n=5);sph('rt',.008,(.497*math.cos(a),.497*math.sin(a),-.298),STEEL,u=8,v=5,parent=o)
+    cyl('run',.013,.03,(0,0,-.24),STEEL,axis='z',parent=o)
+    pts(r,(0,0,.70),None,sight=(0,-.1,.1))

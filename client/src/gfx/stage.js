@@ -13,7 +13,7 @@ export const QUALITY = {
   high: { n: 'High', scale: 1, shadow: 2048, msaa: 4, bloom: true, refl: .5, grass: 1 },
 }
 // final look per map: bounce-light gain, floor light, exposure, bounce saturation, sun/moon gain
-const LOOK = { baths: [2.8, .13, 1.35, 1, 1], garden: [3.2, .22, 1.18, .7, 1.45], diner: [5, .42, 1.5, 1, 4] }
+const LOOK = { baths: [2.8, .13, 1.35, 1, 1], garden: [3.2, .22, 1.18, .7, 1.45], diner: [5, .42, 1.5, 1, 4], office: [2.7, .15, 1.3, 1, 1.1], pier: [3.1, .22, 1.12, .85, 1.35] }
 const inBox = (c, x, y, z, m) => { const p = new V3(x - c.p[0], y - c.p[1], z - c.p[2]); if (c.t === 'ball') return p.length() < c.r + m; p.applyQuaternion(new Q(...c.q).invert()); return c.t === 'box' ? Math.abs(p.x) < c.h[0] + m && Math.abs(p.y) < c.h[1] + .05 && Math.abs(p.z) < c.h[2] + m : Math.abs(p.y) < c.h + .05 && Math.hypot(p.x, p.z) < c.r + m }
 
 /** Owns the renderer, the current map, lighting, water, props and projectiles. */
@@ -52,11 +52,18 @@ export class Stage {
     S.position.copy(U.uSunD.value).multiplyScalar(52); const sc = S.shadow.camera; sc.left = -29; sc.right = 29; sc.top = 25; sc.bottom = -25; sc.updateProjectionMatrix()
     U.uFogC.value.copy(col(j.fog.c)); U.uFog.value.set(j.fog.d, j.fog.h, j.fog.base, j.fog.sun * .5); const k = this.sky.material.uniforms; k.a.value = col(j.sky[0]); k.b.value = col(j.sky[1]); k.c.value = col(j.sky[2]); k.night.value = j.night ? 1 : 0; k.sk.value = j.skyI; const W = j.water; if (W && !W.decor) U.uWat.value.set(W.y, W.rect[1], W.rect[3], 0); else U.uWat.value.set(-99, 0, 0, 0)
     { const L = LOOK[id], c = col(j.sky[j.night ? 1 : 0]).lerp(col('#ffffff'), .4).multiplyScalar(L[1] * Math.PI); U.uAmb.value.set(c.r, c.g, c.b, L[3]); S.intensity *= L[4]; U.uSunC.value.multiplyScalar(L[4]) } U.uReflK.value = 0; for (const c of U.uPlC.value) c.set(0, 0, 0)
-    if (!M.view) this.build(M, id); this.view = M.view; this.scene.add(M.view.g); this.setQuality(Object.keys(QUALITY).find(q => QUALITY[q] === this.q)); if (!M.env) this.bakeEnv(M); this.scene.environment = this.vs.environment = M.env; this.post.fin.uniforms.ex.value = LOOK[id][2]; this.mirror = W && !W.decor ? W.y : j.wet ? 0 : null
+    if (!M.view) this.build(M, id); this.view = M.view; this.scene.add(M.view.g); this.setQuality(Object.keys(QUALITY).find(q => QUALITY[q] === this.q)); if (!M.env) this.bakeEnv(M); this.scene.environment = this.vs.environment = M.env; this.post.fin.uniforms.ex.value = LOOK[id][2]; this.mirror = W && (!W.decor || W.sea) ? W.y : j.wet ? 0 : null
   }
   build(M, id) {
     const j = M.json, g = new THREE.Group(), v = M.view = { g }; M.scene.traverse(n => { if (!n.isMesh) return; const name = n.material.name, gl = name.startsWith('glow'); n.material = material(name, { lightMap: M.lm, lmK: j.lmMax * Math.PI * LOOK[id][0], water: !!j.water && !j.water.decor, wet: !!j.wet, env: j.night ? .9 : .6, glow: j.night ? 3.4 : 2.4 }); n.castShadow = !gl && !name.startsWith('glass'); n.receiveShadow = !gl; n.matrixAutoUpdate = false; n.updateMatrix() }); g.add(M.scene)
     if (j.water) g.add(v.water = this.makeWater(j)); if (j.grass) g.add(v.grass = this.makeGrass(j)); for (const s of j.shafts) g.add(this.makeShaft(s, j)); v.tramps = j.tramps.map(t => { const o = item('g_tramp'); o.position.set(...t.p); g.add(o); return { o, t: 9 } })
+    if (id === 'pier') v.wheels = [-1, 1].map(s => this.makeWheel(g, s))
+  }
+  makeWheel(g, s) { // the twelve cars are one draw call per material
+    const o = item('g_wheel'), turn = o.getObjectByName('turn'), cars = [], M = new THREE.Matrix4(), inst = []; for (let i = 0; i < 12; i++) cars.push(turn.getObjectByName('car' + i)); const pos = cars.map(c => c.position.clone())
+    cars[0].traverse(n => { if (!n.isMesh) return; const paint = n.material.name.startsWith('candy'), m = new THREE.InstancedMesh(n.geometry, paint ? material('candy#ffffff', { ao: true }) : n.material, 12); if (paint) for (let i = 0; i < 12; i++) m.setColorAt(i, col(['#e23c4a', '#2fa6a0', '#f4c02c', '#7b52e0'][i % 4])); m.frustumCulled = false; inst.push(m) })
+    for (const c of cars) c.removeFromParent(); o.add(...inst); o.traverse(n => { n.castShadow = false }); o.position.set(s * -5, 7.4, s * 24.5); g.add(o)
+    return a => { turn.rotation.z = a * s; for (let i = 0; i < 12; i++) { const p = pos[i], c = Math.cos(a * s), k = Math.sin(a * s); M.makeTranslation(p.x * c - p.y * k, p.x * k + p.y * c, p.z); for (const m of inst) m.setMatrixAt(i, M) } for (const m of inst) m.instanceMatrix.needsUpdate = true }
   }
   makeWater(j) {
     const W = j.water, r = W.rect, geo = W.round ? new THREE.CircleGeometry(W.round, 48) : new THREE.PlaneGeometry(r[1] - r[0], r[3] - r[2]); geo.rotateX(-Math.PI / 2)
@@ -85,8 +92,8 @@ export class Stage {
     for (let i = 0; i < N * 3 && n < N; i++) { const x = (rnd() * 2 - 1) * 24, z = (rnd() * 2 - 1) * 17, d = Math.sin(x * .7 + 2) * Math.cos(z * .9) + Math.sin(x * .23 - z * .31); if (rnd() > .55 + d * .3 || path(x, z) || near.some(k => inBox(k, x, .12, z, .05))) continue; const h = .7 + rnd() * .75 + d * .12; M.compose(new V3(x, 0, z), q.setFromAxisAngle(new V3(0, 1, 0), rnd() * 6.28), new V3(.9 + rnd() * .5, h, .9 + rnd() * .5)); o.setMatrixAt(n, M); o.setColorAt(n, c.setHSL(.2 + rnd() * .05, .55 + rnd() * .2, .42 + rnd() * .16)); n++ }
     o.count = n; o.userData.max = n; o.receiveShadow = true; o.frustumCulled = false; o.layers.set(1); return o
   }
-  bakeEnv(M) { // reflections and image-based light come from a photo of the actual map
-    const rt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(.1, 200, rt), c = M.json; cc.position.set(c.night ? 0 : 0, 3.4, c.water?.decor ? 6 : c.night ? 7 : 0); this.scene.environment = null; this.sky.material.uniforms.dk.value = .05; this.dyn.visible = false; this.vfx.mesh.visible = false; cc.update(this.r, this.scene); const p = new THREE.PMREMGenerator(this.r); M.env = p.fromCubemap(rt.texture).texture; p.dispose(); rt.dispose(); this.sky.material.uniforms.dk.value = 1; this.dyn.visible = true; this.vfx.mesh.visible = true
+  bakeEnv(M, id = this.mapId) { // reflections and image-based light come from a photo of the actual map
+    const rt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(.1, 200, rt), c = M.json; cc.position.set(0, 3.4, id === 'office' ? 2.6 : c.water?.decor ? 6 : c.night ? 7 : 0); this.scene.environment = null; this.sky.material.uniforms.dk.value = .05; this.dyn.visible = false; this.vfx.mesh.visible = false; cc.update(this.r, this.scene); const p = new THREE.PMREMGenerator(this.r); M.env = p.fromCubemap(rt.texture).texture; p.dispose(); rt.dispose(); this.sky.material.uniforms.dk.value = 1; this.dyn.visible = true; this.vfx.mesh.visible = true
   }
 
   // ---------------------------------------------------------------- moving stuff
@@ -99,7 +106,7 @@ export class Stage {
   proj(q) {
     let o; if (q.type === 'gum') { o = new THREE.Mesh(this.gG ||= new THREE.SphereGeometry(.075, 12, 9), (this.gM ||= ['#e8202a', '#f6c916', '#2f8fe0', '#3bb54a', '#ff5fa8', '#ffffff'].map(c => material('candy' + c)))[(R() * 6) | 0]); o.castShadow = true }
     else if (q.type === 'bubble') o = new THREE.Mesh(this.bG ||= new THREE.SphereGeometry(.2, 20, 14), this.bM ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: U, vertexShader: 'varying vec3 N,vWP;uniform float uT;void main(){vec3 p=position*(1.+.09*sin(position.x*14.+uT*9.)+.07*sin(position.y*17.-uT*11.));N=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(p,1.);vWP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: `varying vec3 N,vWP;uniform float uT;uniform vec3 uSunD,uSunC;void main(){vec3 V=normalize(cameraPosition-vWP);float d=dot(normalize(N),V);float f=pow(1.-max(d,0.),2.2);vec3 ir=.5+.5*cos(6.28*(f*1.6+vWP.y*.6+uT*.2+vec3(0.,.33,.67)));float s=pow(max(dot(reflect(-V,N),uSunD),0.),60.);gl_FragColor=vec4(ir*(.7+uSunC*.25)*1.2+s*4.,f*.85+.07+s);}` }))
-    else if (q.type === 'potato') { o = weapon('potato'); o.scale.setScalar(1.1) } else { o = item(q.type === 'duck' ? 'g_minduck' : 'g_fish'); o.scale.setScalar(q.type === 'duck' ? 1.5 : 1.15) }
+    else if (q.type === 'potato') { o = weapon('potato'); o.scale.setScalar(1.1) } else if (q.type === 'bee' || q.type === 'bowl') { o = item(q.type === 'bee' ? 'g_bee' : 'g_bowl'); if (q.type === 'bowl') { const b = o; o = new THREE.Group(); b.position.y = .2; o.add(b) } } else { o = item(q.type === 'duck' ? 'g_minduck' : 'g_fish'); o.scale.setScalar(q.type === 'duck' ? 1.5 : 1.15) }
     this.dyn.add(o); const e = { o, tr: 0, s: 0 }; this.projO.set(q.k, e); return e
   }
   sync(dt, w, me, avatars) {
@@ -110,6 +117,8 @@ export class Stage {
       let e = this.projO.get(id); if (!e) { e = this.proj(q); e.o.position.copy(q.p) } const o = e.o; if (o.position.distanceToSquared(q.p) > 25) o.position.copy(q.p); else o.position.lerp(q.p, 1 - Math.exp(-dt * 70)); e.tr -= dt; const sp = Math.hypot(q.v.x, q.v.y, q.v.z)
       if (q.type === 'bass' || q.type === 'duck') { if (sp > 1) o.lookAt(o.position.x + q.v.x, o.position.y + q.v.y, o.position.z + q.v.z), o.rotateY(Math.PI), o.rotateZ(Math.sin(t * 22) * .5); if (e.tr <= 0) { e.tr = .035; this.vfx.add({ ...xyz(o.position), s: .1, s1: .34, f: F.puff, a: .4, life: .45, r: R() * 6, cr: .8, cg: .85, cb: .9 }) } }
       else if (q.type === 'potato') { o.rotation.x += dt * (q.stick ? 0 : 9); const left = q.stick ? Math.max(0, q.fuse - t) : 9, bl = Math.sin(t * (q.stick ? 14 + (1.4 - left) * 26 : 8)); o.scale.setScalar(1.1 + (q.stick ? .35 * Math.max(0, bl) : 0)); if (e.tr <= 0) { e.tr = .04; this.vfx.add({ ...xyz(o.position), s: .08, s1: .3, f: F.smoke, a: .5, life: .6, vy: .9, cr: .5, cg: .5, cb: .5 }); this.vfx.add({ ...xyz(o.position), vx: (R() - .5) * 2, vy: 1.6, vz: (R() - .5) * 2, s: .02, f: F.dot, add: 1, life: .3, g: 6, st: .03, cr: 7, cg: 3.5, cb: 1 }) } }
+      else if (q.type === 'bee') { e.ph ??= R() * 9; o.lookAt(o.position.x + q.v.x, o.position.y + q.v.y, o.position.z + q.v.z); o.rotateY(Math.PI + Math.sin(t * 13 + e.ph) * .35); o.rotateZ(Math.sin(t * 17 + e.ph) * .4); e.w ??= [o.getObjectByName('wingR'), o.getObjectByName('wingL')]; const f = Math.sin(t * 160 + e.ph) * .9; if (e.w[0]) { e.w[0].rotation.z = f; e.w[1].rotation.z = -f } const u = Math.sin(t * 21 + e.ph) * .012; o.position.y += u }
+      else if (q.type === 'bowl') { const h = Math.hypot(q.v.x, q.v.z), b = o.children[0]; if (h > .5) { q1.setFromAxisAngle(ax.set(q.v.z / h, 0, -q.v.x / h), h * dt / .2); b.quaternion.premultiply(q1) } if (e.tr <= 0 && h > 6) { e.tr = .05; this.vfx.add({ ...xyz(o.position), y: o.position.y + .1, s: .1, s1: .42, f: F.puff, a: .35, life: .4, r: R() * 6, cr: .85, cg: .8, cb: .72 }) } }
       else if (q.type === 'gum') { if (e.tr <= 0 && sp > 12) { e.tr = .03; this.vfx.add({ ...xyz(o.position), s: .035, s1: .005, f: F.dot, a: .5, life: .14, cr: 1, cg: .7, cb: .8 }) } }
     }
     for (const [id, e] of this.projO) if (!w.proj.has(id)) { e.o.removeFromParent(); this.projO.delete(id) }
@@ -117,7 +126,7 @@ export class Stage {
     w.pickups.forEach((p, i) => { const { o, s } = this.foodO[i]; o.visible = s.visible = p.up; o.rotation.y = t * 1.6; o.rotation.z = .35; o.position.y = p.p.y + .12 + Math.sin(t * 2.4 + i) * .07; s.position.set(p.p.x, p.p.y - .45, p.p.z); s.scale.setScalar(.8) })
     this.view.tramps.forEach((T, i) => { const q = w.tramps[i]; if (q.hit) { T.t = 0; q.hit = 0 } T.t += dt; const s = T.t < 1 ? Math.sin(T.t * 26) * Math.exp(-T.t * 6) * .6 : 0; T.o.scale.set(1 - s * .12, 1 + s, 1 - s * .12) })
     if (w.flags) w.flags.forEach((f, i) => { const { o, base } = this.flagO[i], c = f.by != null ? w.players.get(f.by) : null; base.material.opacity = f.away ? .25 + .2 * Math.sin(t * 6) : .75; if (c) { o.visible = c !== me || avatars.third; o.position.set(c.pos.x + Math.sin(c.yaw) * .28, c.pos.y + .45, c.pos.z + Math.cos(c.yaw) * .28); o.rotation.set(-.18 * Math.cos(c.yaw), c.yaw + 1.57, .18 * Math.sin(c.yaw)) } else { o.visible = true; o.position.set(f.p.x, f.p.y, f.p.z); o.rotation.set(0, t * .5 + i, 0) } })
-    if (w.gone2) { }
+    if (this.view.wheels) for (const f of this.view.wheels) f(U.uT.value * .11)
     // nearest coloured map lights for things that carry no lightmap
     if (this.map.lights.length && (this.lt = (this.lt || 0) - dt) <= 0) { this.lt = .1; const c = this.cam.position, f = this.cam.getWorldDirection(new V3()); const L = this.map.lights.map(l => ({ l, d: Math.hypot(l.p[0] - c.x - f.x * 4, l.p[2] - c.z - f.z * 4) })).sort((a, b) => a.d - b.d).slice(0, 4); L.forEach(({ l }, i) => { U.uPlP.value[i].set(...l.p, l.r * 1.25); const k = col(l.c); U.uPlC.value[i].set(k.r, k.g, k.b).multiplyScalar(l.i * .22) }) }
   }
@@ -126,7 +135,7 @@ export class Stage {
 
   // ---------------------------------------------------------------- draw
   reflect() {
-    if (this.mirror == null || !this.rrt || this.cam.position.y < this.mirror + .02) { U.uReflK.value = 0; return } if (this.view.water && !this.map.wet) { const w = this.map.water.rect, c = this.cam.position; if (Math.hypot(Math.max(0, Math.abs(c.x) - w[1]), Math.max(0, Math.abs(c.z) - w[3])) > 24) { U.uReflK.value = 0; return } }
+    if (this.mirror == null || !this.rrt || (this.map.water.sea && this.q.refl < .5) || this.cam.position.y < this.mirror + .02) { U.uReflK.value = 0; return } if (this.view.water && !this.map.wet) { const w = this.map.water.rect, c = this.cam.position; if (Math.hypot(Math.max(0, Math.abs(c.x) - w[1]), Math.max(0, Math.abs(c.z) - w[3])) > 24) { U.uReflK.value = 0; return } }
     const c = this.cam, m = this.mcam, y = this.mirror; c.updateMatrixWorld(); m.matrixAutoUpdate = false; const F2 = new THREE.Matrix4().set(1, 0, 0, 0, 0, -1, 0, 2 * y, 0, 0, 1, 0, 0, 0, 0, 1), P = new THREE.Matrix4().makeScale(1, -1, 1); m.matrix.multiplyMatrices(F2, c.matrixWorld).multiply(P); m.matrix.decompose(m.position, m.quaternion, m.scale); m.updateMatrixWorld(true); m.matrixWorld.copy(m.matrix); m.matrixWorldInverse.copy(m.matrixWorld).invert(); m.projectionMatrix.copy(c.projectionMatrix)
     const pl = new THREE.Plane(new V3(0, 1, 0), -(y - .02)).applyMatrix4(m.matrixWorldInverse), cp = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), e = m.projectionMatrix.elements, q = new THREE.Vector4((Math.sign(cp.x) + e[8]) / e[0], (Math.sign(cp.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); cp.multiplyScalar(2 / cp.dot(q)); e[2] = cp.x; e[6] = cp.y; e[10] = cp.z + 1; e[14] = cp.w; m.projectionMatrixInverse.copy(m.projectionMatrix).invert(); m.layers.set(0)
     U.uReflK.value = 0; U.uRefl.value = null; const wv = this.view.water; if (wv) wv.visible = false; this.vfx.mesh.visible = this.vfx.dm.visible = false; const su = this.r.shadowMap.autoUpdate; this.r.setRenderTarget(this.rrt); this.r.clear(); this.r.render(this.scene, m); this.r.shadowMap.autoUpdate = false; this.shadowSkip = su; if (wv) wv.visible = true; this.vfx.mesh.visible = this.vfx.dm.visible = true
@@ -138,4 +147,5 @@ export class Stage {
     this.post.fin.uniforms.time.value = U.uT.value; this.post.finish()
   }
 }
+const q1 = new Q(), ax = new V3()
 const xyz = p => ({ x: p.x, y: p.y, z: p.z })

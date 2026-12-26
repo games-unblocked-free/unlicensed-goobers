@@ -1,4 +1,4 @@
-"""Three arenas. Each is 180-degree symmetric so both teams get the same deal.
+"""The arenas. Each is 180-degree symmetric so both teams get the same deal.
 Writes <map>.glb (merged by material, UV0 = world-scale box map, UV1 = lightmap),
 <map>_lm.webp (baked sky + bounce light) and <map>.json (colliders, spawns, props...)."""
 import sys,os,json;sys.path.insert(0,os.path.dirname(__file__))
@@ -6,7 +6,7 @@ from bl import *
 import weapons_lib as wl, numpy as np
 from PIL import Image
 OUT,SHOT,NAME=sys.argv[-3:];TEX=os.path.join(OUT,'../tex');pi=math.pi
-SC=dict(tile=2,mosaic=2,plaster=4,brick=2.2,wood=2.2,concrete=4,metal=2.5,grass=3,dirt=4,stone=3.2,asphalt=7,checker=2,hedge=1.6,roof=2.4,fabric=1.2,cardboard=1,rubber=1,polymer=1,chrome=1,glow=1,ceramic=1,candy=1,gunmetal=1,leaf=1,glass=1,bark=1.5)
+SC=dict(tile=2,plastic=1,mosaic=2,plaster=4,brick=2.2,wood=2.2,concrete=4,metal=2.5,grass=3,dirt=4,stone=3.2,asphalt=7,checker=2,hedge=1.6,roof=2.4,fabric=1.2,cardboard=1,rubber=1,polymer=1,chrome=1,glow=1,ceramic=1,candy=1,gunmetal=1,leaf=1,glass=1,bark=1.5,paint=2.4)
 class Map:
     def __init__(s,**k):s.o=[];s.col=[];s.d=dict(k,spawns=[],props=[],tramps=[],pickups=[],flags={},lights=[],shafts=[]);s.sg=1
     def tr(s,p):return (p[0]*s.sg,p[1]*s.sg,p[2])
@@ -265,6 +265,222 @@ def diner():
     m.text('GREASY SPOON',1.25,(0,-5.98,5.6),'glow#ff3f8e',depth=.06);m.text('GREASY SPOON',1.25,(0,5.98,5.6),'glow#35e0ff',rz=pi,depth=.06)
     for y in(-5.85,5.85):m.box((11.2,.1,1.5),(0,y,5.55),'metal#2a2f3a',col=False)
     m.light((0,-7.6,5.2),'#ff3f8e',20,12);m.light((0,7.6,5.2),'#35e0ff',20,12);return m
+def office():
+    m=Map(title='The Permit Office',blurb='Take a number. Take another. Take cover.',sun=dict(dir=[.36,.84,-.30],c='#fff0d2',i=4.4),sky=['#86b4e0','#eef0e6','#8d8a78'],skyI=1.15,fog=dict(c='#c8d0c4',d=.010,h=.10,base=0,sun=.5),exposure=1.0,music='round4',surface='stone',bounds=[23,16],kill=-6)
+    HX,HY,H=22,15,8.2;WL='plaster#d3dfc6';WD='wood#8a5a34';CR='plaster#f4efdf';CAB=('metal#7f8f86','metal#8f8a78','metal#74808f');PAP='plaster#fbf8ee'
+    m.box((44,30,1),(0,0,-.5),'checker#e9efe2',bevel=0)
+    for x in(-1,1):m.box((.8,31.6,H),(x*22.4,0,H/2),WL,bevel=0)
+    for y in(-1,1):m.box((44,.8,H),(0,y*15.4,H/2),WL,bevel=0)
+    # ceiling with a long skylight
+    for y in(-1,1):m.box((44,9.0,.4),(0,y*10.5,H+.2),CR,bevel=0)
+    for x in(-1,1):m.box((9.6,12,.4),(x*17.2,0,H+.2),CR,bevel=0)
+    for x in(-8,-4,0,4,8):m.box((.22,12.2,.45),(x,0,H-.05),'metal#f0ece0',col=False)
+    for y in(-2,2):m.box((25,.16,.3),(0,y,H-.02),'metal#f0ece0',col=False)
+    def cabinet(x,y,rz,n=1,tall=1.9,c=0):
+        for i in range(n):
+            a=(i-(n-1)/2)*.72;px,py=x+a*math.cos(rz),y+a*math.sin(rz);m.box((.70,.78,tall),(px,py,tall/2),CAB[(i+c)%3],(0,0,rz),bevel=.025,col=False)
+            for f in(-1,1):
+                for k in range(4):
+                    z=(k+.5)*tall/4;ox,oy=px-math.sin(rz)*f*.395,py+math.cos(rz)*f*.395;m.box((.62,.03,tall/4-.06),(ox,oy,z),CAB[(i+c)%3],(0,0,rz),bevel=.012,col=False);m.box((.18,.05,.035),(ox-math.sin(rz)*f*.02,oy+math.cos(rz)*f*.02,z+.06),'chrome#cfd6dd',(0,0,rz),bevel=.008,col=False)
+        m.collide('box',(x,y,tall/2),(0,0,m.rz(rz)),h=[n*.36,tall/2,.40])
+    def papers(x,y,z,n,w=.62,seed=1):
+        random.seed(seed);Z=z
+        for i in range(n):h=random.uniform(.16,.34);m.box((w*random.uniform(.92,1.08),w*1.35*random.uniform(.94,1.06),h),(x+random.uniform(-.04,.04),y+random.uniform(-.04,.04),Z+h/2),PAP if i%3 else 'plaster#f6d3d0',(0,0,random.uniform(-.22,.22)),bevel=.012,col=False);Z+=h
+        m.collide('box',(x,y,(z+Z)/2),(0,0,m.rz(0)),h=[w/2,(Z-z)/2,w*.68]);return Z
+    def desk(x,y,rz,mon=True):
+        c,s_=math.cos(rz),math.sin(rz);q=lambda a,b:(x+a*c-b*s_,y+a*s_+b*c)
+        m.box((1.9,.85,.08),(x,y,.78),'wood#b98652',(0,0,rz));m.collide('box',(x,y,.38),(0,0,m.rz(rz)),h=[.93,.38,.40])
+        for a in(-.68,.68):p=q(a,0);m.box((.44,.75,.74),(p[0],p[1],.37),'metal#8f9a94',(0,0,rz),col=False)
+        if mon:
+            p=q(-.35,.12);m.box((.56,.46,.44),(p[0],p[1],1.10),'plastic#d8d0b8',(0,0,rz),bevel=.05);p=q(-.35,-.115);m.box((.42,.02,.30),(p[0],p[1],1.12),'glow#7dffb0',(0,0,rz),bevel=0,col=False);p=q(.0,-.24);m.box((.5,.18,.04),(p[0]-.2*c,p[1]-.2*s_,.84),'plastic#d8d0b8',(0,0,rz),col=False)
+        p=q(.55,.05);papers(p[0],p[1],.82,3,.34,int(x*5+y))
+    def part_(x0,y0,x1,y1,c='fabric#6f8fa8'):
+        L=math.hypot(x1-x0,y1-y0);a=math.atan2(y1-y0,x1-x0);cx,cy=(x0+x1)/2,(y0+y1)/2;m.box((L,.12,1.38),(cx,cy,.76),c,(0,0,a),bevel=.03);m.box((L+.04,.16,.06),(cx,cy,1.47),'metal#d9d6c8',(0,0,a),col=False);m.box((L+.04,.16,.08),(cx,cy,.05),'metal#59626d',(0,0,a),col=False)
+    def plant(x,y,z=0,s=1):
+        m.lathe([(0,0),(.26*s,0),(.34*s,.5*s),(.38*s,.52*s),(.36*s,.58*s),(.30*s,.5*s),(0,.5*s)],(x,y,z),'ceramic#d98a4a',n=20);m.collide('cyl',(x,y,z+.5*s),(0,0,0),r=.36*s,h=.5*s)
+        for i in range(11):a=i*2.4;l=(.45+.05*(i%4))*s;m.ball(.34*s,(x+l*.7*math.cos(a),y+l*.7*math.sin(a),z+(.85+.07*i)*s),'leaf#4f8f3c' if i%2 else 'leaf#3b7a35',(.34,1.25,.16),col=False,rot=(.75-.05*i,0,a-pi/2))
+    def side():
+        yes=m.sg>0;TC='fabric#c9773a' if yes else 'fabric#3f6fa8'
+        m.box((.08,30,1.15),(-21.96,0,.58),WD,col=False);m.box((44,.08,1.15),(0,-14.96,.58),WD,col=False);m.box((.14,30,.10),(-21.93,0,1.18),'wood#5d3a20',col=False);m.box((44,.14,.10),(0,-14.93,1.18),'wood#5d3a20',col=False)
+        m.box((6.3,29.8,.03),(-18.8,0,.012),TC,bevel=0,col=False)
+        # counter wall: doors at -9.8, 0, 9.8 and service windows between
+        for y0,y1 in((-15,-11.2),(-8.4,-7.4),(-2.9,-1.9),(1.9,2.9),(7.4,8.4),(11.2,15)):m.box((.6,y1-y0,3.1),(-15.5,(y0+y1)/2,1.55),CR)
+        for y in(-5.15,5.15):
+            m.box((.6,4.5,1.05),(-15.5,y,.525),WD);m.box((1.2,4.7,.10),(-15.4,y,1.10),'wood#c79a68');m.box((.6,4.5,.45),(-15.5,y,2.88),CR)
+            for k in(-1.5,0,1.5):m.box((.05,.05,1.5),(-15.5,y+k,1.9),'chrome#cfd6dd',col=False)
+            m.text('WINDOW 4' if y<0 else 'NOT WINDOW 4',.30,(-15.16,y,2.88),'wood#5d3a20',rz=pi/2)
+        for y,w in((-9.8,2.8),(0,3.8),(9.8,2.8)):m.box((.62,w,.55),(-15.5,y,2.83),CR);m.box((.72,w+.2,.12),(-15.5,y,2.52),WD,col=False)
+        # upstairs: a loft over the counter offices, open to the hall
+        m.box((7.0,30,.35),(-18.6,0,3.28),'wood#a8784a',bevel=.02);m.box((.12,30,.55),(-15.06,0,3.20),'wood#5d3a20',col=False)
+        for y0,y1 in((-10.9,-6.6),(-3.9,3.9),(6.6,14.9)):m.box((.10,y1-y0,.9),(-15.15,(y0+y1)/2,3.9),CR,bevel=.03);m.box((.18,y1-y0,.08),(-15.15,(y0+y1)/2,4.38),WD,col=False)
+        m.text('DEPT. OF YES' if yes else 'DEPT. OF NO',.62,(-15.06,0,3.92),'metal#2f8a4a' if yes else 'metal#c22c2c',rz=pi/2,depth=.04)
+        m.ramp((-8.2,-13.5,0),(-15.1,-13.5,3.455),2.4,'wood#a8784a',steps=13,side='solid');m.box((6.9,.12,.9),(-11.6,-12.25,2.0),CR,(0,.4636,0),bevel=.03)
+        # two giant rulers bridge the lofts
+        m.box((30.6,2.0,.22),(0,-5.25,3.345),'plaster#f0c63c',bevel=.03)
+        for i in range(30):
+            x=-14.5+i;m.box((.05,.75 if i%2 else .45,.012),(x,-5.9 if i%2 else -6.02,3.46),'polymer#2a2118',col=False,bevel=0)
+        # the ruler rests on tottering stacks of forms
+        for x,sd in((-7.6,3),(7.6,5)):
+            random.seed(sd);Z=0
+            while Z<3.2:h=min(3.235-Z,random.uniform(.22,.42));m.box((1.5*random.uniform(.92,1.06),1.9*random.uniform(.92,1.06),h),(x+random.uniform(-.07,.07),-5.25+random.uniform(-.07,.07),Z+h/2),(PAP,'plaster#f6d3d0','plaster#f5e79c',PAP)[int(Z*7)%4],(0,0,random.uniform(-.13,.13)),bevel=.02,col=False);Z+=h
+            m.collide('box',(x,-5.25,1.6),(0,0,0),h=[.76,1.6,.96])
+        # cubicles along the wall
+        part_(-10.4,9.0,-10.4,12.6);part_(-6.3,8.4,-6.3,12.6);part_(-2.2,9.0,-2.2,12.6);part_(-10.4,12.6,-7.9,12.6);part_(-4.9,12.6,-2.2,12.6);desk(-8.9,11.7,0);desk(-3.8,11.7,0)
+        part_(-12.4,3.0,-9.6,3.0,'fabric#b0876a')
+        # copier, cabinets, stacks
+        m.box((1.35,.85,1.0),(-4.2,-9.2,.5),'plastic#d8d4c8',bevel=.05);m.box((1.25,.75,.16),(-4.2,-9.2,1.09),'plastic#5b6470',bevel=.03,col=False);m.box((1.0,.05,.03),(-4.2,-8.80,1.0),'glow#8dffcf',col=False,bevel=0);m.box((.5,.62,.08),(-5.1,-9.2,.72),'plastic#d8d4c8',col=False)
+        cabinet(-1.2,-12.2,0,4,1.9);cabinet(-19.6,11.4,pi/2,3,1.9,1);cabinet(-13.3,6.6,pi/2,3,1.45,2)
+        papers(-12.6,-6.6,0,6,1.05,4);papers(-3.4,4.1,0,4,1.15,9);papers(-20.6,-13.6,0,8,.8,12);papers(-18.4,5.0,3.455,4,.9,14)
+        # waiting area: benches and a take-a-number post
+        for y in(-1.75,1.75):m.box((2.4,.6,.10),(-11.4,y*1.0,.46),'candy#e08a2c',bevel=.03);m.collide('box',(-11.4,y,.23),(0,0,0),h=[1.2,.23,.3]);[m.box((.08,.5,.42),(-11.4+a,y,.21),'chrome#cfd6dd',col=False) for a in(-1,1)]
+        m.cyl(.05,1.1,(-9.1,-.0,.55),'chrome#cfd6dd');m.ball(.20,(-9.1,0,1.18),'candy#d3222e',(1,1,.8));m.box((.03,.10,.16),(-8.92,0,1.05),PAP,col=False)
+        # barrier posts
+        for i in range(4):m.cyl(.045,.95,(-6.6,-2.1+i*1.4,.475),'chrome#b98a3c',col=False);m.cyl(.16,.05,(-6.6,-2.1+i*1.4,.025),'chrome#b98a3c',col=False)
+        for i in range(3):m.box((.03,1.3,.10),(-6.6,-1.4+i*1.4,.86),'fabric#b3202c',col=False)
+        m.collide('box',(-6.6,0,.5),(0,0,0),h=[.08,.5,2.2])
+        plant(-14.4,-11.5,0,1.1);plant(-14.2,1.0+11.6,0,1.2);plant(-20.8,-6.0,3.455,1.0);plant(.9,8.3,0,1.1)
+        # offices behind the counter
+        desk(-18.6,-6.2,pi/2);desk(-18.6,6.6,pi/2);m.box((2.4,.7,1.5),(-18.4,-13.6,.75),'wood#8a5a34')
+        # upstairs archive shelves
+        m.box((.9,3.2,1.9),(-19.3,-9.0,4.4),WD);[m.box((.94,.36,.46),(-19.3,-10.2+.48*i,4.0+.62*(i%2)),('cardboard#c9a06a','cardboard#b58a55')[i%2],col=False) for i in range(6)];m.box((3.0,.8,1.0),(-18.4,11.6,3.95),'cardboard#c9a06a',bevel=.03)
+        # light panels, wall clock, posters
+        for y in(-10.5,10.5):
+            for x in(-9,-3):m.box((2.4,1.0,.06),(x,y,H-.04),'glow#f3f8ff',col=False,bevel=0)
+        for y in(-9,0,9):m.box((1.6,.8,.05),(-18.6,y,3.08),'glow#f3f8ff',col=False,bevel=0);m.light((-18.6,y,2.8),'#f3f1e0',9,8)
+        m.light((-7,-10.5,6.8),'#f3f1e0',16,12)
+        m.cyl(.85,.10,(-6,-14.95,5.7),'ceramic#f6f2e6',axis='y',col=False);m.torus(.87,.07,(-6,-14.93,5.7),'metal#23252a',axis='y');m.box((.05,.05,.55),(-6,-14.86,5.95),'polymer#23252a',(0,0,0),col=False);m.box((.42,.05,.05),(-5.8,-14.86,5.7),'polymer#23252a',col=False)
+        for i in range(12):a=i*pi/6;m.box((.05,.03,.12),(-6+.70*math.sin(a),-14.88,5.7+.70*math.cos(a)),'polymer#23252a',(0,a,0),col=False,bevel=0)
+        m.text('NOW SERVING: 4' if yes else 'YOUR NUMBER: 9,417',.72,(2.6,-14.94,5.75),'glow#ff4a3a',rz=pi,depth=.04);m.box((7.6 if not yes else 6.6,.08,1.3),(2.6,-14.97,5.75),'metal#23252a',col=False)
+        for i,(x,t) in enumerate(((-12.2,'SMILE: FORM 27B'),(9.8,'NO FUN PAST 5PM'))):m.box((3.4,.05,1.0),(x,-14.96,3.1+1.6*(i==0)),'plaster#f5e79c',col=False);m.text(t,.30,(x,-14.93,3.1+1.6*(i==0)),'polymer#b3202c',rz=pi)
+        for i,(x,y) in enumerate(((-20.4,-3.2),(-20.4,3.2),(-20.6,-9.2),(-20.4,8.4),(-17.0,-2.0),(-17.0,2.0))):m.spawn((x,y,.03),E_)
+        m.flag((-19.4,0,.03));m.food((-17.2,-12.0,3.46));m.food((-6.2,-12.4,0));m.tramp((-9.6,-8.2,0),(0,0,12.4));m.tramp((-4.3,.3,0),(0,-3.0,12.4))
+        for t,x,y,z in(('p_chair',-8.9,10.6,.6),('p_chair',-3.8,10.6,.6),('p_chair',-17.4,-6.2,.6),('p_chair',-17.4,6.6,.6),('p_crate',-13.6,-9.6,.6),('p_barrel',-13.2,9.2,.6),('p_gnome',-1.0,-8.0,.6),('p_barrel',-20.8,13.6,.6),('p_ball',-12.8,-4.0,.6),('p_duck',-1.6,7.0,.6),('p_melon',-18.4,11.6,4.8),('p_crate',-17,2.0,4.1)):m.prop(t,(x,y,z))
+        m.d['shafts'].append(dict(p=m.j3((-5,1.5,7.9)),w=5,l=11))
+    m.both(side)
+    # monument: The Final Stamp
+    m.cyl(2.5,.34,(0,0,.17),'metal#3a3f48',n=44);m.cyl(2.25,.10,(0,0,.36),'fabric#c22030',col=False,n=44)
+    m.lathe([(0,.40),(1.45,.40),(1.45,.62),(1.38,.66),(1.42,.72),(1.42,1.05),(1.25,1.18),(.62,1.42),(.40,1.75),(.36,2.2),(.50,2.65),(.72,3.0),(.74,3.35),(.55,3.68),(.25,3.82),(0,3.85)],(0,0,0),'wood#a5482c',n=40);m.collide('cyl',(0,0,.8),(0,0,0),r=1.44,h=.42);m.collide('cyl',(0,0,2.4),(0,0,0),r=.55,h=1.25);m.torus(1.44,.06,(0,0,.86),'chrome#f2c230')
+    for g in(1,-1):m.sg=g;m.text('DENIED',.40,(0,-1.45,.98-.10),'chrome#f2c230',depth=.05)
+    m.sg=1;return m
+def pier():
+    m=Map(title='The Fun Pier',blurb='You must be this tall to fall in.',sun=dict(dir=[-.80,.40,.36],c='#ffb57c',i=4.6),sky=['#5673c4','#ffc9a2','#2f5570'],skyI=1.05,fog=dict(c='#e9bfa6',d=.0075,h=.10,base=-2,sun=.7),exposure=1.0,music='round3',surface='wood',water=dict(y=-2.3,rect=[-95,95,-95,95],c='#1f6f86',decor=True,sea=True),bounds=[26,19],kill=-3.7)
+    PL='wood#c49a68';PL2='wood#b3885a';WH='plaster#f7efdc';RD='fabric#d8323a';CRM='fabric#f7efdc';TL='fabric#2fa6a0';YL='fabric#f4c02c';X,Y=21,14.5
+    # deck: planks you see, big boxes you stand on, two holes you regret
+    hole=lambda x,y:(-9.5<x<-4.5 and -8.8<y<-4.2) or(4.5<x<9.5 and 4.2<y<8.8)
+    for g in(1,-1):
+        m.sg=g
+        for cx,cy,sx,sy in((0,-11.65,42,5.7),(-15.25,-6.5,11.5,4.6),(8.25,-6.5,25.5,4.6)):m.collide('box',(cx,cy,-.15),(0,0,0),h=[sx/2,.15,sy/2])
+    m.sg=1;m.collide('box',(0,0,-.15),(0,0,0),h=[21,.15,4.2])
+    for i in range(84):
+        x=-20.75+i*.5;c=(PL,PL2,'wood#bd9262')[(i*7)%3]
+        cuts=[(-14.5-.06*(i*5%3),14.5+.06*(i*3%4))]
+        if -9.5<x<-4.5:cuts=[(-14.5,-8.8),(-4.2,14.5)]
+        if 4.5<x<9.5:cuts=[(-14.5,4.2),(8.8,14.5)]
+        for a,b in cuts:m.box((.47,b-a,.16),(x,(a+b)/2,-.08-.006*(i%2)),c,col=False,bevel=.018,seg=1)
+    def awning(x,y,z,w,d,c1,c2,n=8,sgn=-1):
+        for i in range(n):
+            a=x-w/2+(i+.5)*w/n;m.box((w/n+.005,d,.05),(a,y,z),c1 if i%2 else c2,(sgn*-.30,0,0),bevel=.01,col=False);m.cyl(w/n/2,.045,(a,y+sgn*(d/2*math.cos(.3)),z-d/2*math.sin(.3)-.02),c1 if i%2 else c2,col=False,axis='y',n=14,bevel=.005)
+    def booth(x,y,txt,c,f=1):
+        """a carnival stall, opening toward f*+Y"""
+        q=lambda b:y+f*b
+        m.box((4.0,.18,2.7),(x,q(-1.1),1.35),WH);m.box((.18,2.0,2.7),(x-1.95,q(-.1),1.35),WH);m.box((.18,2.0,2.7),(x+1.95,q(-.1),1.35),WH);m.box((4.1,.65,1.0),(x,q(1.05),.5),c);m.box((4.3,.8,.09),(x,q(1.08),1.04),WH)
+        m.box((4.5,3.0,.18),(x,q(0),2.80),WH);m.box((3.6,.4,.07),(x,q(-.85),1.3),WH,col=False);m.box((3.6,.4,.07),(x,q(-.85),1.95),WH,col=False)
+        for i in range(7):
+            for z,k in((1.34,0),(1.99,3)):
+                X_=x-1.5+i*.5
+                if (i+k)%2:m.ball(.16,(X_,q(-.8),z+.15),('rubber#ff7ab8','rubber#7ad0ff','rubber#ffd23c','rubber#9be36a')[(i+k)%4],col=False);m.ball(.10,(X_,q(-.74),z+.36),('rubber#ff7ab8','rubber#7ad0ff','rubber#ffd23c','rubber#9be36a')[(i+k)%4],col=False)
+                else:m.cyl(.09,.28,(X_,q(-.8),z+.14),'candy#e9e4d4',col=False,n=12,bevel=.01)
+        awning(x,q(1.75),2.62,4.5,1.3,c,CRM,9,f);m.box((3.7,.10,.62),(x,q(1.35),3.25),'wood#20304a',col=False);m.text(txt,.36,(x,q(1.42),3.25),'glow#ffd98a',rz=0 if f<0 else pi,depth=.03)
+        m.light((x,q(.3),2.3),'#ffcf8a',9,7)
+    def bulbs(a,b,n=11,sag=.9):
+        A,B=V(a),V(b);P=[]
+        for i in range(n+1):t=i/n;p=A.lerp(B,t);p.z-=sag*4*t*(1-t);P.append(tuple(p))
+        m.tube(P,.014,'polymer#2a2a2e',n=4)
+        for i,p in enumerate(P[1:-1]):m.ball(.075,(p[0],p[1],p[2]-.08),('glow#ffd27a','glow#ff8a5a','glow#7ae0ff')[i%3],col=False)
+    def side():
+        one=m.sg>0;T1=RD if one else 'fabric#2f6fc8'
+        # pilings
+        for x in(-20,-14.5,-10,-4,0):
+            for y in(-14,-9.2,-3.8,3.8):m.cyl(.22,4.5,(x,y,-2.4),'wood#5a4330',col=False,n=12)
+        for y in(-14.3,-8.95,-4.05):m.box((42,.24,.34),(0,y,-.36),'wood#6d5138',col=False)
+        for x in(-9.6,-4.4):m.box((.24,5,.34),(x,-6.5,-.36),'wood#6d5138',col=False)
+        # railings with polite gaps
+        for x0,x1 in((-21,-13.4),(-10.6,-2.4),(2.4,10.6),(13.4,21)):
+            L=x1-x0;m.box((L,.12,.10),((x0+x1)/2,-14.4,1.0),WH,col=False);m.box((L,.08,.08),((x0+x1)/2,-14.4,.55),WH,col=False);m.collide('box',((x0+x1)/2,-14.4,.52),(0,0,0),h=[L/2,.52,.08]);n=max(2,round(L/1.6))
+            for i in range(n+1):px=x0+L*i/n;m.box((.14,.14,1.12),(px,-14.4,.56),WH,col=False);m.ball(.10,(px,-14.4,1.17),WH,col=False)
+        # arcade building (home base): roof you can stand on
+        m.box((.35,11.6,3.4),(-20.7,0,1.7),WH)
+        for y in(-1,1):
+            m.box((5.6,.3,3.4),(-17.9,y*5.65,1.7),WH);m.box((.5,1.9,3.4),(-14.9,y*4.9,1.7),WH)
+        m.box((6.7,12.0,.30),(-17.7,0,3.55),PL2);m.box((.35,11.9,.9),(-14.45,0,3.75),T1,col=False);m.collide('box',(-14.45,0,3.95),(0,0,0),h=[.17,.68,5.9]);m.box((.35,11.9,.55),(-14.45,0,4.36),'wood#20304a',col=False)
+        m.text('HOUSE OF FEES' if one else 'HOUSE OF FINE',.82,(-14.24,0,3.98),'glow#ffd98a',rz=pi/2,depth=.05)
+        for i in range(24):m.ball(.07,(-14.22,-5.6+i*.487,4.62),'glow#ffd27a' if i%2 else 'glow#ff6a5a',col=False)
+        for i in range(12):a=-5.5+i;m.box((1.3,1.0,.05),(-13.75,a,2.98),(T1,CRM)[i%2],(0,.34,0),col=False,bevel=.01)
+        # arcade machines
+        for i,y in enumerate((-4.6,-3.4,3.4,4.6)):
+            m.box((.95,.9,1.9),(-19.9,y,.95),('metal#7a3fb8','metal#d8323a','metal#2f9fc8','metal#e0a01c')[i],bevel=.06);m.box((.03,.66,.5),(-19.41,y,1.35),('glow#5affc0','glow#ffd24a','glow#ff5cc8','glow#6ab8ff')[i],col=False,bevel=0);m.box((.34,.8,.10),(-19.3,y,.98),'polymer#23252a',(0,.25,0),col=False);m.ball(.05,(-19.28,y-.2,1.10),'candy#e8202a',col=False)
+        m.box((1.0,3.0,1.05),(-16.4,-4.0,.525),T1);m.box((1.1,3.1,.08),(-16.4,-4.0,1.09),WH);m.light((-17.4,0,2.9),'#ff9ad0' if one else '#8ab8ff',13,9)
+        # stairs + side deck to the roof
+        m.ramp((-8.2,-12.9,0),(-13.9,-12.9,3.0),2.2,PL,steps=10);m.box((5.6,3.0,.26),(-16.6,-12.75,2.87),PL2);m.ramp((-17.6,-11.3,3.0),(-17.6,-6.05,3.70),2.4,PL)
+        for x,y in((-14.2,-11.5),(-19.1,-11.5),(-14.2,-14.0),(-19.1,-14.0)):m.box((.2,.2,2.8),(x,y,1.4),WH)
+        m.box((5.4,.08,.8),(-16.6,-14.2,3.4),WH);m.box((.08,2.9,.8),(-19.35,-12.75,3.4),WH)
+        # plank across the hole, with a warning
+        m.box((5.4,1.15,.10),(-7,-6.5,.02),'wood#e0b878')
+        for x,y in((-10.0,-9.1),(-4.0,-3.9)):m.box((.08,.08,1.2),(x,y,.6),WH);m.box((1.0,.06,.62),(x,y+.02,1.35),'candy#f6c916',(0,0,.35),col=False)
+        # stalls
+        booth(-9.6,9.6,'RING A GNOME',TL,-1);booth(-.2,-12.2,'FRIED WATER',YL,1)
+        # dropped ice cream: an important landmark
+        m.lathe([(0,-.12),(1.5,.02),(1.62,.10),(1.35,.20),(1.15,.35),(1.12,.7),(.9,1.05),(.5,1.28),(0,1.34)],(-3.4,9.4,0),'candy#ff9ec4',n=36);m.collide('cyl',(-3.4,9.4,.55),(0,0,0),r=1.15,h=.55);m.collide('ball',(-3.4,9.4,.35),(0,0,0),r=.98)
+        o=m.lathe([(0,0),(.95,.05),(.98,.15),(.05,2.3),(0,2.32)],(0,0,0),'bread#d9963f',n=30);o.data.transform(Matrix.Translation(V(m.tr((-3.4,9.4,1.1))))@Matrix.Rotation(m.rz(.6),4,'Z')@Matrix.Rotation(.42,4,'X'))
+        for i in range(16):a=i*2.4;m.box((.05,.16,.05),(-3.4+(1.12-.02*i)*math.cos(a),9.4+(1.12-.02*i)*math.sin(a),.30+.045*i),('candy#38d6c4','candy#f6c916','candy#7b52e0','candy#ffffff')[i%4],(.5,0,a),col=False,bevel=.01)
+        # benches, popcorn cart, kegs, planters
+        m.box((.6,2.4,.10),(-12.6,1.9,.48),PL);m.box((.10,2.4,.55),(-12.95,1.9,.85),PL);m.collide('box',(-12.6,1.9,.24),(0,0,0),h=[.3,.24,1.2])
+        m.box((1.5,1.0,.9),(-11.8,-3.0,.75),RD);m.box((1.3,.85,.8),(-11.8,-3.0,1.62),'glass#fff6e0');m.box((1.7,1.2,.12),(-11.8,-3.0,2.10),RD);random.seed(6)
+        for i in range(26):m.ball(.10,(-11.8+random.uniform(-.55,.55),-3.0+random.uniform(-.33,.33),1.28+random.uniform(0,.18)),'candy#fff2c4',col=False)
+        for a in(-1,1):m.torus(.36,.05,(-11.8+a*.45,-3.55,.36),'metal#e0a01c',axis='y')
+        m.box((2.6,.8,1.15),(-13.1,-9.9,.575),'wood#8f6a44');m.box((2.5,.7,.34),(-13.1,-9.9,1.28),'hedge#ffffff',bevel=.12,col=False)
+        m.box((1.3,1.3,1.3),(-1.2,-7.4,.65),'wood#b98a55');m.box((1.0,1.0,1.0),(-.9,-7.5,1.8),'wood#a87a48',(0,0,.4));m.box((3.4,.35,1.15),(-13.6,6.8,.575),WH)
+        # test-your-strength tower: a pad that flings you onto the roof
+        m.box((.55,.35,6.2),(-12.6,12.7,3.1),'wood#d8323a');m.torus(.42,.09,(-12.6,12.7,6.5),'chrome#f2c230',axis='y');m.ball(.36,(-12.6,12.7,6.5),'chrome#f2c230',(1,.5,1),col=False)
+        for i,t in enumerate(('WET NAP','DUST','A BUG','OKAY','HONK')):m.text(t,.17,(-12.6,12.50,1.5+i*.95),'glow#ffd98a')
+        m.tramp((-12.6,11.2,0),(-3.4,-3.6,11.8));m.tramp((-7.6,.6,0),(3.6,0,11.9))
+        # lamp posts and bulb strings
+        for x,y in((-12.8,-7.2),(-12.8,7.8),(-2.0,13.9),(-2.4,-14.0)):
+            m.cyl(.07,4.4,(x,y,2.2),'metal#24504e');m.ball(.24,(x,y,4.55),'glow#ffe0a0',col=False);m.torus(.15,.03,(x,y,4.32),'chrome#f2c230')
+        m.light((-12.8,-7.2,4.2),'#ffcf8a',12,9);m.light((-2,13.6,4.2),'#ffcf8a',12,9)
+        bulbs((-12.8,-7.2,4.4),(-3.4,-3.0,3.6));bulbs((-12.8,7.8,4.4),(-3.4,3.0,3.6));bulbs((-12.8,-7.2,4.4),(-2.4,-14.0,4.4),13);bulbs((-12.8,7.8,4.4),(-2.0,13.9,4.4),13)
+        # flags on the roof, spawns
+        for y in(-5.6,5.6):m.cyl(.04,2.4,(-20.4,y,4.9),'chrome#cfd6dd',col=False,n=10);m.box((.95,.03,.55),(-19.9,y,5.8),T1,col=False)
+        for i,(x,y) in enumerate(((-18.6,-2),(-18.6,2),(-17.2,-1),(-17.2,1.2),(-18.0,7.6),(-17.4,-8.6))):m.spawn((x,y,.02),E_)
+        m.flag((-18.2,0,.02));m.food((-17.4,2.2,3.72));m.food((-7,-6.5,.10));m.food((-16.6,12.6,0))
+        for t,x,y,z in(('p_ball',-10.8,4.4,.6),('p_bear',-7.2,6.4,.6),('p_bear',-15.8,9.8,.6),('p_barrel',-11.2,12.6,.6),('p_barrel',-4.2,-10.6,.6),('p_crate',-11.6,-7.6,.6),('p_duck',-5.2,3.6,.6),('p_melon',-15.6,-4,1.6),('p_cone',-10.2,-5.0,.5),('p_gnome',-18.8,-1.2,4.2),('p_crate',-19.6,8.6,.6),('p_ball',-1.4,-9.6,.6)):m.prop(t,(x,y,z))
+        # boats who want no part of this
+        for x,y,s,c in((-44,-38,1,'fabric#f7efdc'),(-12,-52,1.3,'fabric#e8553c')):
+            m.ball(2.4*s,(x,y,-2.2),'wood#8f4a30',(2.0,.7,.55),col=False);m.cyl(.09*s,8*s,(x,y,2*s),WH,col=False,n=8);o=m.box((3.6*s,.06,6*s),(x+1.95*s,y,2.6*s),c,col=False,bevel=.01)
+            top=max(v.co.z for v in o.data.vertices);bot=min(v.co.z for v in o.data.vertices);mx=V(m.tr((x,y,0))).x
+            for v in o.data.vertices:v.co.x=mx+(v.co.x-mx)*(1-.92*(v.co.z-bot)/(top-bot))
+    m.both(side)
+    # the Duck-Go-Round
+    m.cyl(4.35,.34,(0,0,.17),'wood#d8323a',n=56);m.cyl(4.15,.05,(0,0,.355),'wood#f3dcae',col=False,n=56);m.torus(4.36,.06,(0,0,.30),'chrome#f2c230')
+    m.cyl(1.05,3.2,(0,0,1.9),CRM,n=16)
+    for i in range(8):a=i*pi/4;m.box((.06,.52,1.7),(1.0*math.cos(a),1.0*math.sin(a),1.95),'chrome#dfe8ef',(0,0,a),col=False);m.box((.05,.62,.12),(1.02*math.cos(a),1.02*math.sin(a),2.95),'glow#ffd27a',(0,0,a),col=False)
+    R0=(4.75,3.75,2.7,1.6)
+    for k,r in enumerate(R0):
+        z=3.52+k*.36;n=24
+        m.collide('cyl',(0,0,z),(0,0,0),r=r,h=.18)
+        for i in range(n):
+            a=(i+.5)*2*pi/n;bm=bmesh.new();inn=(R0[k+1]-.12) if k<3 else 0;pts_=[]
+            for zz in(z-.18,z+.18):
+                for rr,aa in((max(inn,.02),i),(r,i),(r,i+1),(max(inn,.02),i+1)):pts_.append(bm.verts.new((rr*math.cos(aa*2*pi/n),rr*math.sin(aa*2*pi/n),zz+(.0 if rr==r else .0))))
+            for f in((0,3,2,1),(4,5,6,7),(1,2,6,5)):bm.faces.new([pts_[j] for j in f])
+            m.add(from_bm(bm,'tier',RD if i%2 else CRM,smooth=30))
+        for i in range(int(r*7)):a=i*2*pi/int(r*7);m.ball(.055,((r+.03)*math.cos(a),(r+.03)*math.sin(a),z),'glow#ffd27a' if i%2 else 'glow#ff8a5a',col=False) if k in(0,2) else None
+    m.ball(.42,(0,0,5.05),'chrome#f2c230')
+    for g in(1,-1):
+        m.sg=g
+        for i in range(3):a=i*pi/3+.3;m.cyl(.045,3.0,(3.05*math.cos(a),3.05*math.sin(a),1.85),'chrome#f2c230',n=12);m.duck((3.05*math.cos(a),3.05*math.sin(a),1.05+.18*(i%2)),1.05,a)
+    m.sg=1;m.light((0,-2.4,3.0),'#ffcf8a',10,8);m.light((0,2.4,3.0),'#ffcf8a',10,8)
+    return m
 def car(m,p,yaw,c):
     x,y=p;R=lambda a,b:(x+a*math.cos(yaw)-b*math.sin(yaw),y+a*math.sin(yaw)+b*math.cos(yaw))
     def bx(sz,a,b,z,mt,bv=.12,col=False):q=R(a,b);m.box(sz,(q[0],q[1],z),mt,(0,0,yaw),bevel=bv,seg=4,col=col)
@@ -289,15 +505,20 @@ def prep_mats():
         b.inputs['Base Color'].default_value=(*[float(x) for x in c],1)
         if t=='glow':b.inputs['Emission Strength'].default_value=5
         b.inputs['Roughness'].default_value=.8;b.inputs['Metallic'].default_value=0
-reset();M={'baths':baths,'garden':garden,'diner':diner}[NAME]();col=M.col
+reset();M={'baths':baths,'garden':garden,'diner':diner,'office':office,'pier':pier}[NAME]();col=M.col
 bpy.context.view_layer.update()
 by={}
 for o in M.o:
     n=o.data.materials[0].name;by.setdefault(n.split('#')[0] if n.startswith(('hedge','grass','asphalt','mosaic','checker','dirt','roof')) else n,[]).append(o)
+# the office and the pier are freshly painted: their plaster becomes clean paint, and paper stays paper.
+# Done by name after joining, so light map UVs do not depend on the surface chosen.
+def surface(n):
+    if NAME not in('office','pier') or not n.startswith('plaster#'):return n
+    return ('plastic#' if n[8:] in('fbf8ee','f6d3d0','f5e79c') else 'paint#')+n[8:]
 objs=[]
 for k,l in by.items():j=join(l,'s_'+l[0].data.materials[0].name);objs.append(j)
 for o in objs:
-    t=o.data.materials[0].name.split('#')[0];boxuv(o,1/SC.get(t,2.))
+    t=surface(o.data.materials[0].name).split('#')[0];boxuv(o,1/SC.get(t,2.))
 prep_mats();print('objects',len(objs),'tris',tris(objs),'colliders',len(col))
 # --- lightmap uv
 LM=[o for o in objs if not o.data.materials[0].name.startswith(('glow','glass'))]
@@ -334,11 +555,10 @@ if not os.environ.get('NOBAKE'):
     for m_ in ems:m_.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=0
     B=bake(True,False);print('bake B',time.time()-t)
     R=np.clip(A[...,:3]-B[...,:3],0,None);valid=A[...,3]>.5
-    import cv2
     mx=float(np.percentile(R[valid],99.7));q=np.clip(R/mx,0,1);q=np.sqrt(q)
-    im8=(q[::-1]*255).astype('uint8');den=cv2.fastNlMeansDenoisingColored(cv2.cvtColor(im8,cv2.COLOR_RGB2BGR),None,5,5,3,9);den=cv2.cvtColor(den,cv2.COLOR_BGR2RGB)
-    v=(valid[::-1]*255).astype('uint8');hole=cv2.dilate(v,np.ones((3,3)))
-    Image.fromarray(den).save(f'{OUT}/{NAME}_lm.webp',quality=86,method=4);D['lmMax']=round(mx,4);print('lmMax',mx)
+    from lmfilter import smooth
+    den=(smooth(q[::-1].astype(np.float32),valid[::-1].copy())*255+.5).astype('uint8')
+    Image.fromarray(den).save(f'{OUT}/{NAME}_lm.webp',quality=88,method=4);D['lmMax']=round(mx,4);print('lmMax',mx)
 else:
     try:D['lmMax']=json.load(open(f'{OUT}/{NAME}.json'))['lmMax']
     except Exception:D['lmMax']=1
@@ -346,9 +566,12 @@ D['colliders']=col;json.dump(D,open(f'{OUT}/{NAME}.json','w'),separators=(',',':
 for o in objs:
     o.data.uv_layers.active_index=0
     if 'LM' in o.data.uv_layers:o.data.uv_layers['UVMap'].active_render=True
+for m_ in bpy.data.materials:m_.name=surface(m_.name)
 export(f'{OUT}/{NAME}.glb',objs,export_vertex_color='NONE')
 bpy.data.objects['sun'].hide_render=False
-c=bpy.data.objects.new('C',bpy.data.cameras.new('C'));link(c);sc.camera=c;c.data.lens=20;c.location=(-19,-26,24) if NAME!='baths' else (-11.8,-8.5,5.2);d=V((0,0,0 if NAME!='baths' else 1.0))-c.location;c.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
+c=bpy.data.objects.new('C',bpy.data.cameras.new('C'));link(c);sc.camera=c;c.data.lens=20;c.location=(-19,-26,24) if NAME!='baths' else (-11.8,-8.5,5.2)
+if NAME=='office':c.location=(-13,-8.6,6.2)
+d=V((0,0,0 if NAME not in('baths','office') else 1.0))-c.location;c.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
 bg.inputs[1].default_value=D['skyI']*1.0
 for o in pls:o.hide_render=False
 for m_ in bpy.data.materials:
