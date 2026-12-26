@@ -1,0 +1,32 @@
+import { SKIN } from './gfx/mats.js'
+const KEY = 'goobers.v1', DAY = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5)
+const D = { name: '', coins: 100, xp: 0, own: ['swamp', 'peach', 'rag', 'wiggle'], eq: { skin: 'swamp', hat: '', face: '', death: 'rag', emote: 'wiggle' }, st: {}, err: null, badges: [], set: { sens: 1, adsSens: 1, fov: 88, master: .8, sfx: 1, music: .45, quality: 'auto', invert: false, shake: 1, crosshair: '#ffffff', holdAds: true, fps: false, keys: {} }, seen: false }
+let raw = {}; try { raw = JSON.parse(localStorage.getItem(KEY)) || {} } catch { }
+export const save = { ...structuredClone(D), ...raw, eq: { ...D.eq, ...raw.eq }, set: { ...D.set, ...raw.set } }
+let q; export const store = () => { clearTimeout(q); q = setTimeout(flush, 200) }
+export const flush = () => { try { localStorage.setItem(KEY, JSON.stringify(save)) } catch { } }
+addEventListener('pagehide', flush)
+export const TITLES = ['Unpaid Intern', 'Paid Intern', 'Junior Nuisance', 'Nuisance', 'Certified Menace', 'Assistant Menace Manager', 'Menace Manager', 'Regional Goober', 'Head of Splat', 'Vice President of Vice', 'Chief Goober Officer', 'Retired (Nobody Believes It)']
+export const level = (x = save.xp) => { let l = 1, n = 120, t = x; while (t >= n) { t -= n; l++; n = Math.round(n * 1.12) } return { l, k: t / n, title: TITLES[Math.min(TITLES.length - 1, Math.floor((l - 1) / 3))] } }
+export const SHOP = {
+  skin: { n: 'Hide', items: Object.entries(SKIN).map(([id, s]) => ({ id, n: s.n, c: s.cost, a: s.a, b: s.b })) },
+  hat: { n: 'Hat', items: [['', 'Bald', 0], ['h_cone', 'Road Work', 120], ['h_party', 'It Is My Birthday', 120], ['h_tp', 'Emergency Roll', 150], ['h_beanie', 'Propeller Beanie', 220], ['h_chef', 'Uncertified Chef', 260], ['h_sombrero', 'Shade Provider', 300], ['h_duck', 'Head Duck', 350], ['h_top', 'Old Money', 420], ['h_viking', 'Historically Wrong', 520], ['h_crown', 'Self-Appointed', 1200]].map(([id, n, c]) => ({ id, n, c })) },
+  face: { n: 'Face', items: [['', 'Just The Snout', 0], ['f_clown', 'Honker', 140], ['f_stache', 'Gerald', 180], ['f_shades', 'Too Cool', 260], ['f_monocle', 'Good Heavens', 380]].map(([id, n, c]) => ({ id, n, c })) },
+  death: { n: 'Exit', items: [['rag', 'Go Limp', 'Classic floppiness.', 0], ['confetti', 'Surprise Party', 'Thank you all for coming.', 200], ['balloon', 'Overinflated', 'Up, up and pop.', 300], ['toast', 'You Are Toast', 'Literally.', 350], ['ascend', 'Promoted', 'Goes upstairs to speak with management.', 500], ['disco', 'Last Dance', 'Spin until gone.', 600], ['abduct', 'They Came Back', 'Probes sold separately.', 900]].map(([id, n, d, c]) => ({ id, n, d, c })) },
+  emote: { n: 'Dance', items: [['wiggle', 'The Wiggle', 0], ['chicken', 'Legal Chicken', 180], ['taunt', 'Tiny Muscles', 240], ['spin', 'Beyblade Rights', 320], ['worm', 'The Damp Worm', 480]].map(([id, n, c]) => ({ id, n, c })) },
+}
+export const has = id => id === '' || save.own.includes(id)
+export function buy(kind, id) { const it = SHOP[kind].items.find(i => i.id === id); if (!it || has(id) || save.coins < it.c) return false; save.coins -= it.c; save.own.push(id); store(); return true }
+export const equip = (kind, id) => { if (has(id)) { save.eq[kind] = id; store() } }
+export const cosmetics = () => ({ skin: save.eq.skin, hat: save.eq.hat, face: save.eq.face, death: save.eq.death, emote: save.eq.emote })
+export const cleanCos = c => { const o = {}; for (const k in SHOP) o[k] = SHOP[k].items.some(i => i.id === c?.[k]) ? c[k] : D.eq[k]; return o }
+
+// ---------------------------------------------------------------- daily errands + badges, all fed by one stat counter
+const ERR = [['kill', 'Splat {n} goobers', 12, 60], ['head', 'Bonk {n} heads', 8, 60], ['melee', 'Win {n} arguments by melee', 5, 70], ['round', 'Finish {n} rounds', 3, 60], ['win', 'Win {n} round|Win {n} rounds', 1, 60], ['tramp', 'Bounce on {n} trampolines', 10, 40], ['food', 'Eat {n} floor hotdogs', 5, 40], ['swap', 'Switcheroo {n} goobers', 5, 60], ['throw', 'Splat {n} goobers with furniture', 3, 70], ['slip', 'Make {n} goobers slip', 3, 60], ['duck', 'Splat {n} goobers with explosions', 5, 70], ['cap', 'Capture {n} pants', 2, 80], ['multi', 'Get {n} double splat|Get {n} double splats', 2, 80], ['emote', 'Dance {n} times', 4, 30]]
+const BAD = [['kill', 1, 'First Offence', 'Splat somebody.', 25], ['kill', 100, 'Repeat Offender', 'Splat 100 goobers.', 150], ['kill', 1000, 'Public Hazard', 'Splat 1,000 goobers.', 800], ['head', 50, 'Ego Death', 'Bonk 50 heads.', 120], ['melee', 50, 'People Person', '50 melee splats.', 150], ['throw', 25, 'Interior Designer', '25 splats with thrown furniture.', 200], ['swap', 50, 'Identity Crisis', 'Swap places 50 times.', 120], ['cap', 10, 'Pants Tsar', 'Capture 10 pants.', 200], ['food', 50, 'Floor Gourmet', 'Eat 50 floor hotdogs.', 100], ['win', 10, 'Statistically Good', 'Win 10 rounds.', 200], ['death', 100, 'Frequent Flyer', 'Get splatted 100 times.', 100], ['fall', 1, 'Gravity Tester', 'Fall out of the world.', 25], ['best', 8, 'Unreasonable', '8 splats in one life.', 250], ['round', 50, 'Season Ticket', 'Finish 50 rounds.', 300]]
+export function errands() { const d = DAY(); if (save.err?.d !== d) { const p = [], P = [...ERR.keys()]; let s = d * 7919 + 13; while (p.length < 3) { s = (s * 16807) % 2147483647; p.push(P.splice(s % P.length, 1)[0]) } save.err = { d, i: p, n: [0, 0, 0], done: [false, false, false] }; store() } return save.err.i.map((k, j) => { const [st, t, n, c] = ERR[k], a = t.split('|'); return { st, text: (n > 1 && a[1] ? a[1] : a[0]).replace('{n}', n), n, c, at: Math.min(n, save.err.n[j]), done: save.err.done[j] } }) }
+export const badges = () => BAD.map(([k, n, t, d, c], i) => ({ t, d, c, n, at: Math.min(n, save.st[k] || 0), got: save.badges.includes(i) }))
+/** count something; returns the things it unlocked */
+export function count(k, n = 1, max = false) {
+  const won = []; save.st[k] = max ? Math.max(save.st[k] || 0, n) : (save.st[k] || 0) + n; const E = errands(); E.forEach((e, j) => { if (e.st === k && !e.done) { save.err.n[j] += n; if (save.err.n[j] >= e.n) { save.err.done[j] = true; save.coins += e.c; won.push({ t: 'Errand done', d: e.text, c: e.c }) } } }); BAD.forEach(([b, m, t, d, c], i) => { if (b === k && !save.badges.includes(i) && save.st[k] >= m) { save.badges.push(i); save.coins += c; won.push({ t, d, c }) } }); store(); return won
+}
