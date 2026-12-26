@@ -82,7 +82,7 @@ export function material(name, o = {}) {
   if (t === 'glow') m = patch2(new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(o.glow || 3.2) }))
   else if (t === 'glass' || t === 'glass2') m = patch(new THREE.MeshStandardMaterial({ color: c, roughness: .04, metalness: t === 'glass2' ? .6 : 0, transparent: t === 'glass' && hex !== '1a2430' && hex !== '26324a', opacity: .30, depthWrite: t !== 'glass', envMapIntensity: 2 }))
   else if (T[t]) {
-    const [n, r, me, ns] = T[t]; if (n === 'wood') c.multiplyScalar(1.75); m = new THREE.MeshStandardMaterial({ color: c, map: tex(n + '_a', true), normalMap: tex(n + '_n'), roughnessMap: tex(n + '_r'), roughness: r, metalness: me })
+    const [n, r, me, ns] = T[t]; if (n === 'wood') c.lerp(new THREE.Color(1, .93, .82), .55).multiplyScalar(1.35); m = new THREE.MeshStandardMaterial({ color: c, map: tex(n + '_a', true), normalMap: tex(n + '_n'), roughnessMap: tex(n + '_r'), roughness: r, metalness: me })
     if (me) m.metalnessMap = m.roughnessMap; m.normalScale.set(ns * .5, -ns * .5); if (o.ao) m.vertexColors = true
     if (o.lightMap) { m.aoMap = m.roughnessMap; m.aoMapIntensity = .9 }
   } else { const R = { candy: .16, ceramic: .22, eyeblk: .05, eyewht: .12, tooth: .25, dark: .5, egg: .3, ice: .08, melon: .3 }; m = new THREE.MeshStandardMaterial({ color: c, roughness: R[t] ?? .5, metalness: 0 }); if (o.ao) m.vertexColors = true; if (t === 'ice') { m.transparent = true; m.opacity = .6 } }
@@ -109,10 +109,10 @@ float nz(vec3 p){return texture2D(uNoise,p.xy*.9+p.z*.37).r*.5+texture2D(uNoise,
 vec4 tri(vec3 p,vec3 n){vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;return texture2D(uHide,p.yz)*w.x+texture2D(uHide,p.xz)*w.y+texture2D(uHide,p.xy)*w.z;}`
 export function skinMaterial(id, fp = false) {
   const S = SKIN[id] || SKIN.swamp, u = { uCa: { value: new THREE.Color(S.a) }, uCb: { value: new THREE.Color(S.b) }, uCc: { value: new THREE.Color(S.c) }, uPat: { value: S.p }, uRim: { value: new THREE.Color(0, 0, 0) }, uHurt: { value: 0 }, uProt: { value: 0 }, uWetK: { value: 0 }, uHide: { value: tex('hide_a') } }
-  const m = new THREE.MeshStandardMaterial({ roughness: S.p === 6 ? .25 : .48, metalness: S.p === 6 ? .85 : 0, vertexColors: true, envMapIntensity: 1.1 })
+  const m = new THREE.MeshStandardMaterial({ roughness: S.p === 6 ? .25 : .48, metalness: S.p === 6 ? .85 : 0, vertexColors: true, envMapIntensity: 1.6 })
   patch(m, {
     u, wrap: '.55', key: fp ? 'skinf' : 'skin', pars: PAT, rep: [['#include <color_fragment>', `
-      vec3 mk=vColor.rgb;vec3 bp=vBP*${fp ? '5.' : '1.'};vec3 bn=normalize(cross(dFdx(vBP),dFdy(vBP)));float hd=tri(bp*2.6,bn).r;
+      vec3 mk=${fp ? 'vec3(0.,.22,vColor.b)' : 'vColor.rgb'};vec3 bp=vBP*${fp ? '5.' : '1.'};vec3 bn=normalize(cross(dFdx(vBP),dFdy(vBP)));float hd=tri(bp*2.6,bn).r;
       vec3 k=uCa;float n1=nz(bp*.8),n2=nz(bp*2.2+3.);
       if(uPat>.5&&uPat<1.5)k=mix(k,uCc,smoothstep(.56,.62,nz(bp*1.7)));
       else if(uPat>1.5&&uPat<2.5){float st=sin(bp.y*34.+sin(bp.x*9.)*1.6+n1*7.+abs(bp.x)*8.);k=mix(k,uCc,smoothstep(.45,.62,st));}
@@ -128,7 +128,7 @@ export function skinMaterial(id, fp = false) {
     out: `{vec3 V=normalize(cameraPosition-vWP);float fr=pow(1.-saturate(dot(wN,V)),3.);float bl=pow(saturate(dot(V,-uSunD)),3.)*vColor.g;
       outgoingLight+=diffuseColor.rgb*vec3(1.,.45,.3)*uSunC*bl*.35;outgoingLight+=(uFogC*.35+uRim)*fr*mix(.4,1.,vColor.b);
       if(uPat>3.5&&uPat<4.5){float g=smoothstep(.54,.66,nz(vBP*1.3+vec3(0.,-uT*.05,0.)));outgoingLight+=uCc*g*2.4;}
-      if(uPat>4.5&&uPat<5.5){float g=pow(nz(vBP*7.),14.)*900.;outgoingLight+=uCc*min(g,3.)+uCb*smoothstep(.45,.8,nz(vBP*.7+uT*.01))*.35;}
+      if(uPat>4.5&&uPat<5.5){float g=pow(nz(vBP*9.),26.)*160000.;outgoingLight+=uCc*min(g,3.)+uCb*smoothstep(.45,.8,nz(vBP*.7+uT*.01))*.35;}
       outgoingLight=mix(outgoingLight,outgoingLight+vec3(.4,.9,1.)*(.25+fr),uProt);}`,
   }); m.userData.u = u; return m
 }

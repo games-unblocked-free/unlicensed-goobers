@@ -108,7 +108,7 @@ export class World {
         break
       }
       case 'kill': {
-        const v = P.get(e.v), a = P.get(e.a); if (!v) break
+        if (e.s) this.score = e.s; const v = P.get(e.v), a = P.get(e.a); if (!v) break
         v.alive = false; v.hp = 0; v.d++; v.streak = 0; v.hold = null; v.grap = null; v.block = false; v.slide = false; v.spawnAt = this.t + RESPAWN
         if (a && a !== v) { a.k++; a.streak++; a.last = this.t }
         break
@@ -161,8 +161,8 @@ export class World {
   }
   kill(v, a, w, h, m) {
     this.dropHeld(v); this.dropFlag(v)
-    this.ev({ e: 'kill', v: v.id, a: a?.id ?? v.id, w, h: h ? 1 : 0, m: ar(m) })
-    if (this.mode === 'tdm' && a && a !== v) this.score[a.team]++
+    if (this.mode === 'tdm' && a && a !== v) this.score = this.score.map((n, i) => n + (i === a.team ? 1 : 0))
+    this.ev({ e: 'kill', v: v.id, a: a?.id ?? v.id, w, h: h ? 1 : 0, m: ar(m), s: this.mode === 'tdm' ? this.score : undefined })
   }
   shove(p, r, by) { // explosion vs physics props
     for (const o of [...this.props.values()]) {

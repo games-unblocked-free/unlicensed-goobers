@@ -23,7 +23,7 @@ export class Game {
   get me() { return this.w?.players.get(this.w.me) }
   async prepare(map) { this.clearWorld(); this.stage.setMap(map); audio.space(map); await new Promise(r => setTimeout(r, 0)); try { await this.stage.r.compileAsync(this.stage.scene, this.cam) } catch { } }
   clearWorld() { for (const a of this.av.values()) a.dispose({ ...this.w, dead: true }); this.av.clear(); this.w = null; this.stage.clearDyn(); this.vfx.clear(); this.vm.root.visible = false; this.killer = null }
-  world(w) { this.clearWorld(); this.w = w; this.stage.setWorld(w); this.vm.setSkin(save.eq.skin); this.vm.id = null; this.streakBest = 0; this.multi = 0 }
+  world(w) { this.clearWorld(); this.w = w; this.stage.setWorld(w); this.vm.setSkin(save.eq.skin); this.vm.id = null; this.streakBest = 0; this.multi = 0; this.hurtK = 0 }
   emote() { const p = this.me; if (!p?.alive || this.w.frozen && !this.menu) { if (!p?.alive) return } if (p.emoteT > this.w.t) return; p.emoteT = this.w.t + 1; this.w.ev({ e: 'emote', i: p.id, id: save.eq.emote }); this.unlock(count('emote')) }
   unlock(L) { for (const u of L) { this.hud.award(u); audio.play('buy', { v: .8 }) } }
   avatar(p) { let a = this.av.get(p.id); if (!a) { a = new Avatar(this.stage.scene, p); this.av.set(p.id, a) } return a }

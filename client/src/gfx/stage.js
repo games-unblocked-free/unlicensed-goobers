@@ -13,7 +13,7 @@ export const QUALITY = {
   high: { n: 'High', scale: 1, shadow: 2048, msaa: 4, bloom: true, refl: .5, grass: 1 },
 }
 // final look per map: bounce-light gain, floor light, exposure, bounce saturation, sun/moon gain
-const LOOK = { baths: [2.8, .13, 1.35, 1, 1], garden: [3.2, .22, 1.18, .7, 1.45], diner: [4.4, .16, 1.45, 1, 2.2] }
+const LOOK = { baths: [2.8, .13, 1.35, 1, 1], garden: [3.2, .22, 1.18, .7, 1.45], diner: [5, .42, 1.5, 1, 4] }
 const inBox = (c, x, y, z, m) => { const p = new V3(x - c.p[0], y - c.p[1], z - c.p[2]); if (c.t === 'ball') return p.length() < c.r + m; p.applyQuaternion(new Q(...c.q).invert()); return c.t === 'box' ? Math.abs(p.x) < c.h[0] + m && Math.abs(p.y) < c.h[1] + .05 && Math.abs(p.z) < c.h[2] + m : Math.abs(p.y) < c.h + .05 && Math.hypot(p.x, p.z) < c.r + m }
 
 /** Owns the renderer, the current map, lighting, water, props and projectiles. */
